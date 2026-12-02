@@ -141,13 +141,7 @@ def analizza(tiles, paese):
         if t.get("EventId"):
             viste[t["EventId"]] = rec
     unici = {id(p): p for p in viste.values()}.values()
-    # Black Friday DAZN Portogallo: gli abbonati che attivano il mese gratuito
-    # entro il 30/11 possono vedere anche gli eventi normalmente a pagamento
-    # durante il mese promozionale (fino al 30/12/2026).
-    return [p for p in unici if p["gratis"] or (
-        paese == "pt" and dt.date(2026, 11, 18) <= dt.datetime.fromtimestamp(p["ts"], ROMA).date()
-        <= dt.date(2026, 12, 30)
-    )]
+    return [p for p in unici if p["gratis"]]
 
 
 FRESCHEZZA_S = 3 * 3600  # dati/dazn.json vale solo se generato da meno di 3 ore
