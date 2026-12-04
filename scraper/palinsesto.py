@@ -360,6 +360,54 @@ def e_premier_azerbaigian(testo):
     return bool(RX_PREMIER_AZERBAIGIAN.search(testo or ""))
 
 
+# Competizioni africane: esclusione totale dalla sezione CALCIO, qualunque sia la fonte.
+# Comprende coppe CAF/zonali, tornei per nazionali e campionati/coppе dei paesi africani.
+RX_COMPETIZIONI_AFRICANE = re.compile(
+    r"(?:"
+    r"\\b(?:caf|afcon|chan|wafcon|cosafa|cecafa|wafu|unaf)\\b|"
+    r"\\bafrican(?:\\s+(?:champions?|confederation|nations?|cup|football|qualif\w*))?\\b|"
+    r"\\b(?:africa cup of nations|african nations championship|african nations league)\\b|"
+    r"/(?:algeria|angola|benin|botswana|burkina-faso|burundi|cameroon|cape-verde|"
+    r"central-african-republic|chad|comoros|congo|democratic-republic-of-the-congo|"
+    r"djibouti|egypt|equatorial-guinea|eritrea|eswatini|ethiopia|gabon|gambia|ghana|"
+    r"guinea|guinea-bissau|ivory-coast|kenya|lesotho|liberia|libya|madagascar|malawi|"
+    r"mali|mauritania|mauritius|morocco|mozambique|namibia|niger|nigeria|rwanda|"
+    r" sao-tome|senegal|seychelles|sierra-leone|somalia|south-africa|south-sudan|"
+    r"sudan|tanzania|togo|tunisia|uganda|zambia|zimbabwe)/|"
+    r"\\b(?:algerian|angolan|beninese|botswanan|burkinab[eè]|burundian|cameroonian|"
+    r"cape verdean|congolese|egyptian|ethiopian|ghanaian|guinean|ivorian|kenyan|"
+    r"libyan|malagasy|malawian|malian|mauritanian|moroccan|mozambican|namibian|"
+    r"nigerian|rwandan|senegalese|sierra leonean|south african|sudanese|tanzanian|"
+    r"togolese|tunisian|ugandan|zambian|zimbabwean)\\b"
+    r")",
+    re.I,
+)
+
+# Nazionali africane, quando il nome della competizione è generico (es. qualificazioni mondiali).
+NAZIONALI_AFRICANE = re.compile(
+    r"^(?:Algeria|Angola|Benin|Botswana|Burkina Faso|Burundi|Camerun|Cameroon|"
+    r"Capo Verde|Cape Verde|Ciad|Chad|Comore|Comoros|Congo|DR Congo|"
+    r"Repubblica Democratica del Congo|Djibouti|Gibuti|Egitto|Egypt|"
+    r"Guinea Equatoriale|Equatorial Guinea|Eritrea|Eswatini|Ethiopia|Etiopia|"
+    r"Gabon|Gambia|Ghana|Guinea|Guinea-Bissau|Costa d'Avorio|Ivory Coast|"
+    r"Kenya|Lesotho|Liberia|Libia|Libya|Madagascar|Malawi|Mali|Mauritania|"
+    r"Mauritius|Mauritius|Marocco|Morocco|Mozambico|Mozambique|Namibia|Niger|"
+    r"Nigeria|Ruanda|Rwanda|Senegal|Seychelles|Sierra Leone|Somalia|"
+    r"Sudafrica|South Africa|Sud Sudan|South Sudan|Sudan|Tanzania|Togo|"
+    r"Tunisia|Uganda|Zambia|Zimbabwe)$",
+    re.I,
+)
+
+
+def e_competizione_africana(evento):
+    """True se la partita appartiene a una competizione africana o a una nazionale africana."""
+    metadati = " ".join(str(evento.get(k, "")) for k in ("competizione", "comp_orig", "titolo"))
+    if RX_COMPETIZIONI_AFRICANE.search(metadati):
+        return True
+    return any(NAZIONALI_AFRICANE.fullmatch(str(evento.get(k, "")).strip())
+               for k in ("casa", "ospite") if evento.get(k))
+
+
 def regola_ovunque(conf_los=None):
     """Funzione nome canale -> True se va tolto da TUTTE le sezioni (liveonsat.json -> escludi_ovunque, es. RTSH)."""
     if conf_los is None:
@@ -828,6 +876,14 @@ def raccogli(canali, inizio, fine, conf_los=None, statistiche=None, teleboy=None
     st["premier_azerbaigian_tolte"] = [
         f'{e.get("casa", "")} - {e.get("ospite", "")} [{e.get("competizione", "")}]' for e in tolte_azer]
     eventi = [e for e in eventi if e not in tolte_azer]
+    # Esclusione permanente di TUTTE le competizioni africane, dopo l'unione di ogni fonte:
+    # CAF e tornei zonali, campionati/coppe nazionali africani e nazionali africane.
+    tolte_africa = [e for e in eventi if e_competizione_africana(e)]
+    st["competizioni_africane_tolte"] = [
+        f'{e.get("casa", "")} - {e.get("ospite", "")} [{e.get("competizione", "")}]'
+        for e in tolte_africa
+    ]
+    eventi = [e for e in eventi if e not in tolte_africa]
     # canali tolti per sempre da tutte le sezioni (liveonsat.json -> escludi_ovunque, es. RTSH Albania)
     eventi, st["altri_sport"], _, st["tolti_ovunque"] = togli_ovunque(eventi, st.get("altri_sport"), [], regola_ovunque(conf_los))
     # canali visibili su Teleboy (tutte le fonti)
