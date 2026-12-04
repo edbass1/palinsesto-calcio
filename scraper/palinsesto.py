@@ -364,21 +364,21 @@ def e_premier_azerbaigian(testo):
 # Comprende coppe CAF/zonali, tornei per nazionali e campionati/coppе dei paesi africani.
 RX_COMPETIZIONI_AFRICANE = re.compile(
     r"(?:"
-    r"\\b(?:caf|afcon|chan|wafcon|cosafa|cecafa|wafu|unaf)\\b|"
-    r"\\bafrican(?:\\s+(?:champions?|confederation|nations?|cup|football|qualif\w*))?\\b|"
-    r"\\b(?:africa cup of nations|african nations championship|african nations league)\\b|"
+    r"\b(?:caf|afcon|chan|wafcon|cosafa|cecafa|wafu|unaf)\b|"
+    r"\bafrican(?:\s+(?:champions?|confederation|nations?|cup|football|qualif\w*))?\b|"
+    r"\b(?:africa cup of nations|african nations championship|african nations league)\b|"
     r"/(?:algeria|angola|benin|botswana|burkina-faso|burundi|cameroon|cape-verde|"
     r"central-african-republic|chad|comoros|congo|democratic-republic-of-the-congo|"
     r"djibouti|egypt|equatorial-guinea|eritrea|eswatini|ethiopia|gabon|gambia|ghana|"
     r"guinea|guinea-bissau|ivory-coast|kenya|lesotho|liberia|libya|madagascar|malawi|"
     r"mali|mauritania|mauritius|morocco|mozambique|namibia|niger|nigeria|rwanda|"
-    r" sao-tome|senegal|seychelles|sierra-leone|somalia|south-africa|south-sudan|"
+    r"sao-tome|senegal|seychelles|sierra-leone|somalia|south-africa|south-sudan|"
     r"sudan|tanzania|togo|tunisia|uganda|zambia|zimbabwe)/|"
-    r"\\b(?:algerian|angolan|beninese|botswanan|burkinab[eè]|burundian|cameroonian|"
+    r"\b(?:algerian|angolan|beninese|botswanan|burkinab[eè]|burundian|cameroonian|"
     r"cape verdean|congolese|egyptian|ethiopian|ghanaian|guinean|ivorian|kenyan|"
     r"libyan|malagasy|malawian|malian|mauritanian|moroccan|mozambican|namibian|"
     r"nigerian|rwandan|senegalese|sierra leonean|south african|sudanese|tanzanian|"
-    r"togolese|tunisian|ugandan|zambian|zimbabwean)\\b"
+    r"togolese|tunisian|ugandan|zambian|zimbabwean)\b"
     r")",
     re.I,
 )
@@ -391,7 +391,7 @@ NAZIONALI_AFRICANE = re.compile(
     r"Guinea Equatoriale|Equatorial Guinea|Eritrea|Eswatini|Ethiopia|Etiopia|"
     r"Gabon|Gambia|Ghana|Guinea|Guinea-Bissau|Costa d'Avorio|Ivory Coast|"
     r"Kenya|Lesotho|Liberia|Libia|Libya|Madagascar|Malawi|Mali|Mauritania|"
-    r"Mauritius|Mauritius|Marocco|Morocco|Mozambico|Mozambique|Namibia|Niger|"
+    r"Mauritius|Marocco|Morocco|Mozambico|Mozambique|Namibia|Niger|"
     r"Nigeria|Ruanda|Rwanda|Senegal|Seychelles|Sierra Leone|Somalia|"
     r"Sudafrica|South Africa|Sud Sudan|South Sudan|Sudan|Tanzania|Togo|"
     r"Tunisia|Uganda|Zambia|Zimbabwe)$",
