@@ -67,6 +67,11 @@ def _tipo(testo):
     return None
 
 
+def tipo_da_testo(testo):
+    """Tipo sessione riconosciuto nel titolo EPG o streaming, oppure None."""
+    return _tipo(testo)
+
+
 def _tipo_sessione(sessione):
     nome = str(sessione.get("session_name") or "")
     tipo = _tipo(nome)
