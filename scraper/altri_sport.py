@@ -595,6 +595,8 @@ def normalizza_orari_f1(eventi, inizio, fine, programmi_tolti=None, sessioni=Non
         # Le fonti streaming possono anticipare di pochi minuti, ma non devono
         # trasformare un magazine trasmesso ore dopo in una sessione ufficiale.
         ufficiale = f1_orari.abbina_vicina(testo, e.get("ts"), sessioni)
+        if ufficiale is None:
+            ufficiale = f1_orari.abbina(testo, e.get("ts"), sessioni)
         if ufficiale is not None:
             e["ts"] = ufficiale
             normalizzati.append(e)
