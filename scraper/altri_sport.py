@@ -601,6 +601,11 @@ def normalizza_orari_f1(eventi, inizio, fine, programmi_tolti=None, sessioni=Non
                                ("titolo", "titolo_src", "titolo_orig", "descrizione"))
             return f1_orari._tipo(testo_x)
         tipo_e = tipo_f1(e)
+        testo_f1 = " ".join(str(e.get(k) or "") for k in
+                            ("titolo", "titolo_src", "titolo_orig", "descrizione"))
+        # "Código F1" è un magazine DAZN, non una sessione del Gran Premio.
+        if re.search(r"\bc[oó]digo\s+f1\b", testo_f1, re.I):
+            continue
         rsi = next((r for r in rsi_f1 if r is not e
                     and abs(r["ts"] - e["ts"]) <= 18 * 3600
                     and _stesso_gp(r, e)
@@ -684,6 +689,13 @@ def raccogli_altri(inizio, fine, ora, rx_femminile, srg=SRG, scarica_srg_fn=None
         if err:
             falliti.append(f"DAZN altri sport: {err}")
         tutti += [e for e in ev if e["sport"] != "Calcio"]
+    # Per la sola Formula 1 non mostrare DAZN: restano i canali pubblici/in chiaro.
+    # Il filtro è locale a questa disciplina e non modifica calcio né altri sport.
+    tutti = [e for e in tutti if not (
+        e.get("sport") == "Formula 1"
+        and any(re.search(r"\bdazn\b", str(x.get("nome") or ""), re.I)
+                for x in e.get("emittenti", []))
+    )]
     # Prima dell'unione, tutte le fonti F1 vengono allineate all'inizio ufficiale della sessione.
     tutti = normalizza_orari_f1(tutti, inizio, fine, programmi_tolti)
     tutti = [e for e in tutti if inizio.timestamp() <= e["ts"] < fine.timestamp() and e["fine"] > ora.timestamp()]
