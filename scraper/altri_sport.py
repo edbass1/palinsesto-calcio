@@ -604,8 +604,14 @@ def normalizza_orari_f1(eventi, inizio, fine, programmi_tolti=None, sessioni=Non
         tipo_e = tipo_f1(e)
         testo_f1 = " ".join(str(e.get(k) or "") for k in
                             ("titolo", "titolo_src", "titolo_orig", "descrizione"))
-        # "Código F1" è un magazine DAZN, non una sessione del Gran Premio.
-        if re.search(r"\bc[oó]digo\s+f1\b", testo_f1, re.I):
+        # Mostra soltanto sessioni effettive: magazine, studi, rubriche (es. Blue Zoom)
+        # e contenuti F1 senza una sessione riconoscibile non devono diventare riquadri live.
+        if not tipo_e:
+            if programmi_tolti is not None:
+                programmi_tolti.append(
+                    f'{(e.get("emittenti") or [{}])[0].get("nome", "F1")} '
+                    f'{dt.datetime.fromtimestamp(e["ts"], ROMA):%d/%m %H:%M} '
+                    f'{e.get("titolo_src") or e.get("titolo") or "Formula 1"} – non è una sessione in diretta')
             continue
         svizzera = next((r for r in svizzere_f1 if r is not e
                          and abs(r["ts"] - e["ts"]) <= 36 * 3600
