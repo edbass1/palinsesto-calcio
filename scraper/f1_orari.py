@@ -6,7 +6,6 @@ sulla base del sito ufficiale Formula 1. I timestamp dell'API sono UTC.
 import datetime as dt
 import json
 import re
-import time
 import urllib.request
 from zoneinfo import ZoneInfo
 
@@ -83,9 +82,9 @@ def _tipo_sessione(sessione):
 def abbina(testo, ts_epg, sessioni):
     """Timestamp UTC ufficiale della sessione corrispondente, o None se ambigua/non trovata.
 
-    L'EPG serve solo a identificare la sessione. Per programmi generici si associa
-    soltanto quando quel giorno esiste una sola sessione: mai scegliere a intuito
-    tra FP1/FP2 o Sprint/Qualifiche.
+    L'EPG serve solo a identificare la sessione entro una finestra di otto ore.
+    Per programmi generici si associa soltanto quando la sessione vicina è unica:
+    mai scegliere a intuito tra FP1/FP2 o Sprint/Qualifiche.
     """
     if not sessioni:
         return None
