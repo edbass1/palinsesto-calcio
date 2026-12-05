@@ -1970,11 +1970,16 @@ def test_f1_orari_ufficiali():
         {"sport": "Formula 1", "ts": ts_paddock, "titolo": "Formula 1, Paddock Club",
          "titolo_src": "Formula 1, Paddock Club", "titolo_orig": "Formula 1, Paddock Club",
          "descrizione": "", "emittenti": [{"nome": "DAZN Portogallo"}]},
+        {"sport": "Formula 1", "ts": int(dt.datetime(2026, 12, 6, 21, 0, tzinfo=p.ROMA).timestamp()),
+         "titolo": "Código F1 – Etihad Airways GP d'Abu Dabi",
+         "titolo_src": "Código F1 – Etihad Airways GP d'Abu Dabi",
+         "titolo_orig": "Código F1 – Etihad Airways GP d'Abu Dabi",
+         "descrizione": "", "emittenti": [{"nome": "DAZN Spagna"}]},
     ]
     ini_test = dt.datetime(2026, 12, 4, 0, 0, tzinfo=p.ROMA)
     fine_test = dt.datetime(2026, 12, 12, 0, 0, tzinfo=p.ROMA)
     norm = A.normalizza_orari_f1(eventi_stream, ini_test, fine_test, sessioni=sessioni)
-    assert len(norm) == 4, norm
+    assert len(norm) == 4 and not any("Código F1" in e["titolo"] for e in norm), norm
     assert norm[0]["ts"] == int(dt.datetime(2026, 12, 5, 15, 0, tzinfo=p.ROMA).timestamp()), norm[0]
     assert norm[1]["ts"] == ufficiale, norm[1]
     assert norm[2]["ts"] == int(dt.datetime(2026, 12, 5, 15, 0, tzinfo=p.ROMA).timestamp()), norm[2]
