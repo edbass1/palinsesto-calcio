@@ -155,13 +155,19 @@ def analizza(xml, teleboy, conf, inizio, fine, diag=None, guida=None, sessioni_f
                 # mai come orario mostrato. La tolleranza stretta evita di confondere pre-show e sessioni.
                 ts_ufficiale = f1_orari.abbina_vicina(testo_f1, ts, sessioni_f1_local, max_distanza=15 * 60)
             if ts_ufficiale is None:
-                # Non mostrare un orario TV spacciandolo per l'inizio della sessione F1.
+                # Non eliminare la F1 se il calendario ufficiale non è disponibile o
+                # il titolo non è abbinabile: conserva l'orario EPG, dichiarandolo non ufficiale.
+                ts_evento = ts
+                f1_orario_non_ufficiale = True
                 if diag is not None:
                     diag.append((n, ts, titolo + (f" | {sotto}" if sotto else ""),
-                                 "orario ufficiale F1 non trovato o sessione ambigua"))
-                continue
-            ts_evento = ts_ufficiale
+                                 "F1 conservata: orario EPG provvisorio, calendario ufficiale non abbinato"))
+            else:
+                ts_evento = ts_ufficiale
+                f1_orario_non_ufficiale = False
             f1_sessione = True
+        else:
+            f1_orario_non_ufficiale = False
         if not (inizio.timestamp() <= ts_evento < fine.timestamp()):
             continue
         # TV8 trasmette F1 e Motomondiale anche in differita: conservarli e indicare la modalità.
@@ -223,6 +229,7 @@ def analizza(xml, teleboy, conf, inizio, fine, diag=None, guida=None, sessioni_f
             em["tv8_modalita"] = "DIFFERITA"
             em["tv8_orario"] = dt.datetime.fromtimestamp(ts, ROMA).strftime("%H:%M")
         tenuti[k] = {"id": f"{'epg' if guida else 'teleboy'}:{p.get('channel')}:{ts_evento}", "ts": ts_evento, "fine": ts_fine, "sport": sport, "titolo": tit,
+                       "orario_f1_non_ufficiale": f1_orario_non_ufficiale,
                        "titolo_orig": f"{titolo} {sotto} {desc}", "titolo_src": titolo, "evento": True,
                        "lingua": (guida or {}).get("lingua") or LINGUE.get(teleboy.paese(n) or "", "de"),
                        "descrizione": desc, "da_epg": True, "emittenti": [em]}
