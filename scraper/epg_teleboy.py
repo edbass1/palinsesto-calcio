@@ -9,6 +9,7 @@ import xml.etree.ElementTree as ET
 from zoneinfo import ZoneInfo
 
 import altri_sport as A
+import f1_orari
 
 ROMA = ZoneInfo("Europe/Rome")
 
@@ -48,7 +49,7 @@ def _norm(t):
     return re.sub(r"\W+", " ", t.lower()).strip()
 
 
-def analizza(xml, teleboy, conf, inizio, fine, diag=None, guida=None):
+def analizza(xml, teleboy, conf, inizio, fine, diag=None, guida=None, sessioni_f1=None):
     """Eventi in diretta (formato altri_sport) sui canali gratuiti di Teleboy.
     La guida non ha <category>: diretta = <premiere/>, oppure 'live/diretta/direkt/en direct' in titolo, sottotitolo o
     descrizione, oppure (solo sui canali sportivi, conf 'canali_sport') una gara riconoscibile (squadre 'A - B' / 'vs',
@@ -75,6 +76,8 @@ def analizza(xml, teleboy, conf, inizio, fine, diag=None, guida=None):
     salta = set(conf.get("salta_paesi", []))
     minimo = int(conf.get("durata_minima_min", 20)) * 60
     anno = inizio.year
+    sessioni_f1_local = sessioni_f1
+    sessioni_f1_caricate = sessioni_f1 is not None
     canali = {}
     if guida:
         canali = {k: v for k, v in (guida.get("canali") or {}).items()}
@@ -115,8 +118,7 @@ def analizza(xml, teleboy, conf, inizio, fine, diag=None, guida=None):
     eventi = []
     tenuti = {}  # (canale, titolo) -> evento già tenuto: la parte successiva subito dopo lo allunga
     for p, ts, ts_fine, titolo, sotto, k in sorted(programmi, key=lambda x: x[1]):
-        if not (inizio.timestamp() <= ts < fine.timestamp()):
-            continue
+        ts_evento = ts  # orario EPG: resta disponibile per filtri e orario effettivo della TV8
         n = canali[p.get("channel")]
         desc = (p.findtext("desc") or "").strip()
         esplicita = any(r.search(n) for r in solo_esplicita)  # guida piena di repliche (SuperTennis): serve 'live' o prima visione
@@ -124,8 +126,8 @@ def analizza(xml, teleboy, conf, inizio, fine, diag=None, guida=None):
         prima = p.find("premiere") is not None
         # stesso titolo in diretta su un altro canale alla stessa ora (es. Il Lombardia su RSI e Rai 2): è diretta anche qui
         simultanea = not prima and any(abs(t - ts) <= 30 * 60 for t in dirette_altrove.get(_norm(titolo), []))
-        testo_f1 = f"{titolo} {sotto}"
-        f1_contesto = bool(re.search(r"\b(formula\s*1|formula\s*one|f1|grand prix|gran premio)\b", testo_f1, re.I))
+        testo_f1 = f"{titolo} {sotto} {desc}"
+        f1_contesto = bool(re.search(r"\b(formula\s*1|formula\s*one|f1|grand prix|gran premio|gp)\b", testo_f1, re.I))
         f1_sessione = bool(f1_contesto and re.search(
             r"\b(fp[123]|free practice|practice [123]|practica [123]|prove libere|qualifying|qualifica|qualifiche|sprint|race|gara)\b",
             testo_f1, re.I))
@@ -138,6 +140,18 @@ def analizza(xml, teleboy, conf, inizio, fine, diag=None, guida=None):
             sport = next((v for r, v in (guida.get("sport_da_testo") or {}).items() if re.search(r, f"{titolo} {sotto}", re.I)), None)
         if not sport or sport == "Programma sportivo":
             continue  # non è sport (o è un programma generico)
+        if sport == "Formula 1" and f1_contesto:
+            if not sessioni_f1_caricate:
+                sessioni_f1_local = f1_orari.carica(anno)
+                if fine.year != anno:
+                    sessioni_f1_local = list(sessioni_f1_local) + f1_orari.carica(fine.year)
+                sessioni_f1_caricate = True
+            ts_ufficiale = f1_orari.abbina(testo_f1, ts, sessioni_f1_local)
+            if ts_ufficiale is not None:
+                ts_evento = ts_ufficiale
+                f1_sessione = True
+        if not (inizio.timestamp() <= ts_evento < fine.timestamp()):
+            continue
         # TV8 trasmette F1 e Motomondiale anche in differita: conservarli e indicare la modalità.
         tv8_motori = bool(re.search(r"^TV8$", n, re.I) and sport in ("Formula 1", "Motomondiale"))
         testo = f"{titolo} {sotto}"
@@ -196,7 +210,7 @@ def analizza(xml, teleboy, conf, inizio, fine, diag=None, guida=None):
             # la guida lo segnala esplicitamente; altrimenti è DIFFERITA.
             em["tv8_modalita"] = "DIFFERITA"
             em["tv8_orario"] = dt.datetime.fromtimestamp(ts, ROMA).strftime("%H:%M")
-        tenuti[k] = {"id": f"{'epg' if guida else 'teleboy'}:{p.get('channel')}:{ts}", "ts": ts, "fine": ts_fine, "sport": sport, "titolo": tit,
+        tenuti[k] = {"id": f"{'epg' if guida else 'teleboy'}:{p.get('channel')}:{ts_evento}", "ts": ts_evento, "fine": ts_fine, "sport": sport, "titolo": tit,
                        "titolo_orig": f"{titolo} {sotto} {desc}", "titolo_src": titolo, "evento": True,
                        "lingua": (guida or {}).get("lingua") or LINGUE.get(teleboy.paese(n) or "", "de"),
                        "descrizione": desc, "da_epg": True, "emittenti": [em]}
