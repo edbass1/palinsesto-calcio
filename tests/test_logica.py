@@ -446,6 +446,7 @@ def test_teleboy_sportivi():
     import altri_sport as A
     import epg_teleboy as E
     import teleboy as TB
+    E.f1_orari.carica = lambda anno: []  # test offline: nessuna chiamata alla rete
     tb = TB.carica(str(QUI.parent / "teleboy_canali.json"), aggiorna=False)
     conf = A.regole_conf()["teleboy_epg"]
     def prog(can, ini, fine, titolo, desc="", data="2026", prima=False, sotto=""):
@@ -1841,3 +1842,60 @@ def test_differite_tv8_in_linea():
     assert p.altri_sport._sessione_moto({"titolo": "MotoGP Zona Rossa", "descrizione": "Commenti dopo la gara della MotoGP"}) is None
 
 test_differite_tv8_in_linea(); print("Differite TV8 Moto annotate accanto alla diretta, senza blocco separato: OK")
+
+
+# Gli orari delle sessioni F1 arrivano dal calendario, non dall'inizio del programma TV.
+def test_f1_orari_ufficiali():
+    import f1_orari as F1
+    import epg_teleboy as E
+
+    sessioni = [
+        {"session_name": "Practice 1", "date_start": "2026-12-04T09:30:00+00:00"},
+        {"session_name": "Practice 2", "date_start": "2026-12-04T13:00:00+00:00"},
+        {"session_name": "Practice 3", "date_start": "2026-12-05T10:30:00+00:00"},
+        {"session_name": "Qualifying", "date_start": "2026-12-05T14:00:00+00:00"},
+        {"session_name": "Race", "date_start": "2026-12-06T13:00:00+00:00"},
+    ]
+    epg = int(dt.datetime(2026, 12, 6, 11, 30, tzinfo=p.ROMA).timestamp())
+    ufficiale = int(dt.datetime(2026, 12, 6, 14, 0, tzinfo=p.ROMA).timestamp())
+    assert F1.abbina("Formula 1: Gran Premio di Abu Dhabi, Gara", epg, sessioni) == ufficiale
+    assert F1.abbina("Formula 1: Free Practice 1", epg, sessioni) is None  # data diversa
+    venerdi = int(dt.datetime(2026, 12, 4, 12, 0, tzinfo=p.ROMA).timestamp())
+    fp1 = int(dt.datetime(2026, 12, 4, 10, 30, tzinfo=p.ROMA).timestamp())
+    fp2 = int(dt.datetime(2026, 12, 4, 14, 0, tzinfo=p.ROMA).timestamp())
+    assert F1.abbina("Formula 1: Free Practice 1", venerdi, sessioni) == fp1
+    assert F1.abbina("Formula 1: Free Practice 2", venerdi, sessioni) == fp2
+    assert F1.abbina("Formula 1", venerdi, sessioni) is None  # due sessioni: non indovinare
+
+    class TeleboyFinto:
+        @staticmethod
+        def trova(nome):
+            return None
+        @staticmethod
+        def paese(nome):
+            return "it"
+        @staticmethod
+        def link(nome):
+            return None
+
+    conf = dict(E.A.regole_conf()["teleboy_epg"])
+    conf["alias"] = {**conf.get("alias", {}), "TV8.test": "TV8"}
+    xml = b"""<tv>
+      <channel id="TV8.test"><display-name>TV8</display-name></channel>
+      <programme start="20261206113000 +0100" stop="20261206153000 +0100" channel="TV8.test">
+        <title>Formula 1: Gran Premio di Abu Dhabi</title>
+        <sub-title>Gara</sub-title>
+        <desc>Formula 1 Gran Premio di Abu Dhabi, gara.</desc>
+        <premiere/>
+      </programme>
+    </tv>"""
+    _, inizio, fine = p.finestra(dt.datetime(2026, 12, 6, 9, 0, tzinfo=p.ROMA))
+    eventi = E.analizza(xml, TeleboyFinto(), conf, inizio, fine, sessioni_f1=sessioni)
+    assert len(eventi) == 1, eventi
+    assert eventi[0]["ts"] == ufficiale, (eventi[0]["ts"], ufficiale)
+    em = eventi[0]["emittenti"][0]
+    assert em["nome"] == "TV8" and em["tv8_orario"] == "11:30", em
+    print("Orario ufficiale F1 distinto dall'orario EPG TV8: OK")
+
+
+test_f1_orari_ufficiali()
