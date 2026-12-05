@@ -755,6 +755,7 @@ def test_epg_teleboy():
     import altri_sport as A
     import epg_teleboy as E
     import teleboy as TB
+    E.f1_orari.carica = lambda anno: []  # test offline: nessuna chiamata alla rete
     tb = TB.carica(str(QUI.parent / "teleboy_canali.json"), aggiorna=False)
     xml = gzip.open(QUI / "fixtures_epg_2026-10-10" / "epgshare01_CH1_ridotto.xml.gz").read()
     ora = dt.datetime(2026, 10, 10, 15, 0, tzinfo=p.ROMA)
