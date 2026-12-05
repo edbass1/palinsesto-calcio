@@ -1986,8 +1986,8 @@ def test_f1_orari_ufficiali():
     fine_test = dt.datetime(2026, 12, 12, 0, 0, tzinfo=p.ROMA)
     norm = A.normalizza_orari_f1(eventi_stream, ini_test, fine_test, sessioni=sessioni)
     assert len(norm) == 4 and not any("Código F1" in e["titolo"] for e in norm), norm
-    # RSI è la fonte primaria per la gara: SRF viene allineata al suo orario live.
-    assert norm[0]["ts"] == ts_race_tv, norm[0]
+    # Ogni emittente svizzera è valida: SRF conserva il proprio orario e RSI quello della gara.
+    assert norm[0]["ts"] == ts_qual_tv, norm[0]
     assert norm[1]["ts"] == ts_race_tv, norm[1]
     # La qualificazione portoghese non viene confusa con la gara RSI: usa OpenF1.
     assert norm[2]["ts"] == int(dt.datetime(2026, 12, 5, 15, 0, tzinfo=p.ROMA).timestamp()), norm[2]
