@@ -606,7 +606,9 @@ def normalizza_orari_f1(eventi, inizio, fine, programmi_tolti=None, sessioni=Non
                             ("titolo", "titolo_src", "titolo_orig", "descrizione"))
         # Mostra soltanto sessioni effettive: magazine, studi, rubriche (es. Blue Zoom)
         # e contenuti F1 senza una sessione riconoscibile non devono diventare riquadri live.
-        if not tipo_e:
+        if not tipo_e and not any(
+                str(x.get("nome", "")).strip().upper() in emittenti_svizzere
+                for x in e.get("emittenti", [])):
             if programmi_tolti is not None:
                 programmi_tolti.append(
                     f'{(e.get("emittenti") or [{}])[0].get("nome", "F1")} '
