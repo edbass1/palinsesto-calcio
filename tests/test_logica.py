@@ -1850,6 +1850,7 @@ test_differite_tv8_in_linea(); print("Differite TV8 Moto annotate accanto alla d
 def test_f1_orari_ufficiali():
     import f1_orari as F1
     import epg_teleboy as E
+    import altri_sport as A
 
     sessioni = [
         {"session_name": "Practice 1", "date_start": "2026-12-04T09:30:00+00:00"},
@@ -1931,7 +1932,34 @@ def test_f1_orari_ufficiali():
     moto_eventi = E.analizza(xml_moto, TeleboyFinto(), conf, inizio, fine, sessioni_f1=sessioni)
     assert len(moto_eventi) == 1 and moto_eventi[0]["sport"] == "Motomondiale", moto_eventi
     assert moto_eventi[0]["ts"] == epg, moto_eventi[0]
-    print("Orari ufficiali F1 distinti dall'EPG TV8, prove libere incluse e Moto GP separata: OK")
+
+    # Normalizza anche fonti streaming: SRF anticipa di 5 minuti, RSI di 40 minuti.
+    ts_qual_tv = int(dt.datetime(2026, 12, 5, 14, 55, tzinfo=p.ROMA).timestamp())
+    ts_race_tv = int(dt.datetime(2026, 12, 6, 13, 20, tzinfo=p.ROMA).timestamp())
+    ts_paddock = int(dt.datetime(2026, 12, 9, 23, 0, tzinfo=p.ROMA).timestamp())
+    eventi_stream = [
+        {"sport": "Formula 1", "ts": ts_qual_tv, "titolo": "GP di Abu Dhabi, qualifiche",
+         "titolo_src": "Formel 1: GP Abu Dhabi: Qualifying", "titolo_orig": "Formel 1: GP Abu Dhabi: Qualifying",
+         "descrizione": "", "emittenti": [{"nome": "SRF"}]},
+        {"sport": "Formula 1", "ts": ts_race_tv, "titolo": "GP di Abu Dhabi, gara",
+         "titolo_src": "Formel 1: GP Abu Dhabi: Rennen", "titolo_orig": "Formel 1: GP Abu Dhabi: Rennen",
+         "descrizione": "", "emittenti": [{"nome": "RSI"}]},
+        {"sport": "Formula 1", "ts": ts_qual_tv, "titolo": "Formula 1, Qualificação – GP d'Abu Dhabi",
+         "titolo_src": "Formula 1, Qualificação", "titolo_orig": "Formula 1, Qualificação",
+         "descrizione": "", "emittenti": [{"nome": "DAZN Portogallo"}]},
+        {"sport": "Formula 1", "ts": ts_paddock, "titolo": "Formula 1, Paddock Club",
+         "titolo_src": "Formula 1, Paddock Club", "titolo_orig": "Formula 1, Paddock Club",
+         "descrizione": "", "emittenti": [{"nome": "DAZN Portogallo"}]},
+    ]
+    ini_test = dt.datetime(2026, 12, 4, 0, 0, tzinfo=p.ROMA)
+    fine_test = dt.datetime(2026, 12, 12, 0, 0, tzinfo=p.ROMA)
+    norm = A.normalizza_orari_f1(eventi_stream, ini_test, fine_test, sessioni=sessioni)
+    assert len(norm) == 4, norm
+    assert norm[0]["ts"] == int(dt.datetime(2026, 12, 5, 15, 0, tzinfo=p.ROMA).timestamp()), norm[0]
+    assert norm[1]["ts"] == ufficiale, norm[1]
+    assert norm[2]["ts"] == int(dt.datetime(2026, 12, 5, 15, 0, tzinfo=p.ROMA).timestamp()), norm[2]
+    assert norm[3]["ts"] == ts_paddock, norm[3]
+    print("Orari ufficiali F1 distinti da EPG e streaming; prove libere e Moto GP separate: OK")
 
 
 test_f1_orari_ufficiali()
