@@ -1917,7 +1917,21 @@ def test_f1_orari_ufficiali():
     fp_eventi = E.analizza(xml_fp1, TeleboyFinto(), conf, inizio_fp, fine_fp, sessioni_f1=sessioni)
     assert len(fp_eventi) == 1, fp_eventi
     assert fp_eventi[0]["ts"] == fp1, fp_eventi[0]
-    print("Orari ufficiali F1 distinti dall'EPG TV8, incluse le prove libere: OK")
+
+    # "Moto GP" con spazio non deve essere confusa con Formula 1.
+    xml_moto = b"""<tv>
+      <channel id="TV8.test"><display-name>TV8</display-name></channel>
+      <programme start="20261206113000 +0100" stop="20261206153000 +0100" channel="TV8.test">
+        <title>Moto GP: Grand Prix of Indonesia</title>
+        <sub-title>Race</sub-title>
+        <desc>Moto GP race from Indonesia.</desc>
+        <premiere/>
+      </programme>
+    </tv>"""
+    moto_eventi = E.analizza(xml_moto, TeleboyFinto(), conf, inizio, fine, sessioni_f1=sessioni)
+    assert len(moto_eventi) == 1 and moto_eventi[0]["sport"] == "Motomondiale", moto_eventi
+    assert moto_eventi[0]["ts"] == epg, moto_eventi[0]
+    print("Orari ufficiali F1 distinti dall'EPG TV8, prove libere incluse e Moto GP separata: OK")
 
 
 test_f1_orari_ufficiali()
