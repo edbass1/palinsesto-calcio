@@ -590,8 +590,8 @@ def normalizza_orari_f1(eventi, inizio, fine, programmi_tolti=None, sessioni=Non
                          ("titolo", "titolo_src", "titolo_orig", "descrizione"))
         # Esclude pre-show, paddock, studi e rubriche: non sono sessioni live.
         return bool(re.search(
-            r"\\b(?:paddock|blue\\s*zoom|studio|magazine|highlights|best\\s+of|recap|review)\\b"
-            r"|\\bpre[\\s-]*(?:gara|qualifiche?|qualifying|race)\\b|\\bpregara\\b|\\bprequalifiche\\b",
+            r"\b(?:paddock|blue\s*zoom|studio|magazine|highlights|best\s+of|recap|review)\b"
+            r"|\bpre[\s-]*(?:gara|qualifiche?|qualifying|race)\b|\bpregara\b|\bprequalifiche\b",
             testo, re.I))
 
     svizzere_f1 = [e for e in eventi if e.get("sport") == "Formula 1"
