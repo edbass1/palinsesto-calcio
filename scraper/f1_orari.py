@@ -1,0 +1,110 @@
+"""Orari ufficiali delle sessioni F1 tramite il calendario OpenF1.
+
+OpenF1 pubblica gli orari futuri delle sessioni, aggiornati quotidianamente
+sulla base del sito ufficiale Formula 1. I timestamp dell'API sono UTC.
+"""
+import datetime as dt
+import json
+import re
+import time
+import urllib.request
+from zoneinfo import ZoneInfo
+
+ROMA = ZoneInfo("Europe/Rome")
+UTC = dt.timezone.utc
+URL = "https://api.openf1.org/v1/sessions?year={}"
+UA = "Mozilla/5.0 (compatible; PalinsestoCalcio/1.0)"
+_CACHE = {}
+ERRORE = None
+
+
+def _data(s):
+    if not s:
+        return None
+    try:
+        x = dt.datetime.fromisoformat(str(s).replace("Z", "+00:00"))
+        return x.replace(tzinfo=UTC) if x.tzinfo is None else x
+    except (TypeError, ValueError):
+        return None
+
+
+def carica(anno):
+    """Scarica una volta per anno le sessioni programmate; in errore restituisce []."""
+    global ERRORE
+    if anno in _CACHE:
+        return _CACHE[anno]
+    ERRORE = None
+    req = urllib.request.Request(URL.format(int(anno)), headers={"User-Agent": UA, "Accept": "application/json"})
+    try:
+        with urllib.request.urlopen(req, timeout=25) as r:
+            dati = json.loads(r.read().decode("utf-8"))
+        if not isinstance(dati, list):
+            raise ValueError("risposta API non valida")
+        sessioni = [x for x in dati if isinstance(x, dict) and x.get("date_start")
+                    and not x.get("is_cancelled", False)]
+        _CACHE[anno] = sessioni
+        return sessioni
+    except Exception as e:  # noqa: BLE001 - il palinsesto deve continuare anche se l'API F1 non risponde
+        ERRORE = f"{type(e).__name__}: {str(e)[:100]}"
+        return []
+
+
+def _tipo(testo):
+    """Restituisce il tipo sessione canonico dal titolo/sottotitolo/descrizione EPG."""
+    t = re.sub(r"\s+", " ", (testo or "").lower())
+    if re.search(r"sprint\s*(?:qualifying|shootout)|(?:qualifiche?|qualifica)\s+(?:della?\s+)?sprint", t):
+        return "sprint_qualifying"
+    m = (re.search(r"\bfp\s*([123])\b", t)
+         or re.search(r"\b(?:free practice|practice|prove libere|prova libera|freie[sr]?s? training|training|essais libres|entrenamientos libres|vrije training)\s*([123])\b", t)
+         or re.search(r"\b([123])\s*\.?\s*(?:freie[sr]?s? training|training|essais libres)\b", t))
+    if m:
+        return "practice" + m.group(1)
+    if re.search(r"\b(qualifying|qualification|qualifica|qualifiche|qualifikation|qualifications?)\b", t):
+        return "qualifying"
+    if re.search(r"\bsprint\b", t):
+        return "sprint"
+    if re.search(r"\b(race|gara|rennen|carrera|course)\b", t):
+        return "race"
+    return None
+
+
+def _tipo_sessione(sessione):
+    nome = str(sessione.get("session_name") or "")
+    tipo = _tipo(nome)
+    if tipo:
+        return tipo
+    nome = nome.lower()
+    if "practice" in nome:
+        m = re.search(r"([123])", nome)
+        return "practice" + m.group(1) if m else None
+    return None
+
+
+def abbina(testo, ts_epg, sessioni):
+    """Timestamp UTC ufficiale della sessione corrispondente, o None se ambigua/non trovata.
+
+    L'EPG serve solo a identificare la sessione. Per programmi generici si associa
+    soltanto quando quel giorno esiste una sola sessione: mai scegliere a intuito
+    tra FP1/FP2 o Sprint/Qualifiche.
+    """
+    if not sessioni:
+        return None
+    try:
+        giorno = dt.datetime.fromtimestamp(int(ts_epg), ROMA).date()
+    except (TypeError, ValueError, OverflowError):
+        return None
+    del_giorno = []
+    for s in sessioni:
+        inizio = _data(s.get("date_start"))
+        if inizio and inizio.astimezone(ROMA).date() == giorno:
+            del_giorno.append((s, inizio))
+    if not del_giorno:
+        return None
+    tipo = _tipo(testo)
+    if tipo:
+        candidati = [(s, d) for s, d in del_giorno if _tipo_sessione(s) == tipo]
+    else:
+        candidati = del_giorno
+    if len(candidati) != 1:
+        return None
+    return int(candidati[0][1].timestamp())
