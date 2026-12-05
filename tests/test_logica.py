@@ -1868,6 +1868,11 @@ def test_f1_orari_ufficiali():
     assert F1.abbina("Formula 1: Free Practice 1", venerdi, sessioni) == fp1
     assert F1.abbina("Formula 1: Free Practice 2", venerdi, sessioni) == fp2
     assert F1.abbina("Formula 1", venerdi, sessioni) is None  # due sessioni: non indovinare
+    # In Australia la trasmissione può iniziare la sera italiana prima della gara dopo mezzanotte.
+    gara_australia = [{"session_name": "Race", "date_start": "2026-03-08T04:00:00+00:00"}]
+    tv_sabato = int(dt.datetime(2026, 3, 7, 23, 30, tzinfo=p.ROMA).timestamp())
+    start_australia = int(dt.datetime(2026, 3, 8, 5, 0, tzinfo=p.ROMA).timestamp())
+    assert F1.abbina("Formula 1: Gran Premio, Gara", tv_sabato, gara_australia) == start_australia
 
     class TeleboyFinto:
         @staticmethod
