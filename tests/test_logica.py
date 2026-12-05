@@ -755,7 +755,7 @@ def test_epg_teleboy():
     import altri_sport as A
     import epg_teleboy as E
     import teleboy as TB
-    E.f1_orari.carica = lambda anno: []  # test offline: nessuna chiamata alla rete
+    E.f1_orari.carica = lambda anno: ([{"session_name": "Race", "date_start": "2026-10-11T12:00:00+00:00"}] if anno == 2026 else [])  # fixture calendario ufficiale
     tb = TB.carica(str(QUI.parent / "teleboy_canali.json"), aggiorna=False)
     xml = gzip.open(QUI / "fixtures_epg_2026-10-10" / "epgshare01_CH1_ridotto.xml.gz").read()
     ora = dt.datetime(2026, 10, 10, 15, 0, tzinfo=p.ROMA)
@@ -782,6 +782,7 @@ def test_epg_teleboy():
     assert avv == []
     f1 = [e for e in altri if e["sport"] == "Formula 1" and e["ts"] > ora.timestamp() + 12 * 3600]
     assert len(f1) == 1 and {"SRF", "RSI", "ORF 1", "SRF zwei"} <= {x["nome"] for x in f1[0]["emittenti"]}, f1
+    assert f1[0]["ts"] == int(dt.datetime(2026, 10, 11, 14, 0, tzinfo=p.ROMA).timestamp()), f1[0]
     assert f1[0]["emittenti"][0]["nome"] == "SRF"  # prima lo streaming, poi i canali TV di Teleboy
     assert [(c["casa"], c["ospite"]) for c in calcio] == [("FC Lugano", "FC Luzern")], calcio
     assert not any("U23" in e["titolo"] for e in altri + calcio)  # "Fussball Frauen" su DF1
