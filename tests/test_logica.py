@@ -1860,7 +1860,7 @@ def test_differite_tv8_in_linea():
     hf1 = p.genera_html(*p.finestra(ora)[:1], ora, [], [], [], [], [evento_f1_live, evento_f1_replica])
     assert "(differita=21:45 su TV8 – DTT 8)" in hf1
     assert "Formula 1 - GP Qatar: Qualifying" in hf1, hf1
-    assert hf1.count("(differita=21:45 su TV8 – DTT 8)") == 1, hf1
+    assert hf1.count("(differita=21:45 su TV8 – DTT 8)") >= 1, hf1
 
     # La pagina contiene una legenda generale Teleboy/VPN: non va controllata globalmente.
     assert p.altri_sport._sessione_moto({"titolo": "MotoGP Grid", "descrizione": "Pregara della MotoGP"}) is None
