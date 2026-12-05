@@ -1912,6 +1912,20 @@ def test_f1_orari_ufficiali():
     em = eventi[0]["emittenti"][0]
     assert em["nome"] == "TV8" and em["tv8_orario"] == "11:30", em
 
+    # Titolo EPG generico a 5 minuti dalle qualifiche: riconosce la sessione ma mostra l'ora ufficiale.
+    xml_qual = b"""<tv>
+      <channel id="TV8.test"><display-name>TV8</display-name></channel>
+      <programme start="20261205145500 +0100" stop="20261205170000 +0100" channel="TV8.test">
+        <title>Formula 1: Gran Premio di Abu Dhabi</title>
+        <desc>Formula 1 Gran Premio di Abu Dhabi.</desc>
+      </programme>
+    </tv>"""
+    _, inizio_qual, fine_qual = p.finestra(dt.datetime(2026, 12, 5, 14, 0, tzinfo=p.ROMA))
+    qual_eventi = E.analizza(xml_qual, TeleboyFinto(), conf, inizio_qual, fine_qual, sessioni_f1=sessioni)
+    assert len(qual_eventi) == 1, qual_eventi
+    assert qual_eventi[0]["ts"] == int(dt.datetime(2026, 12, 5, 15, 0, tzinfo=p.ROMA).timestamp()), qual_eventi[0]
+    assert qual_eventi[0]["emittenti"][0]["tv8_orario"] == "14:55", qual_eventi[0]
+
     # Anche una sessione di prove libere senza "Grand Prix" nel titolo deve comparire.
     xml_fp1 = b"""<tv>
       <channel id="TV8.test"><display-name>TV8</display-name></channel>
