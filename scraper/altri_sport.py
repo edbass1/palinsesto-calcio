@@ -584,7 +584,8 @@ def normalizza_orari_f1(eventi, inizio, fine, programmi_tolti=None, sessioni=Non
             sessioni = list(sessioni) + f1_orari.carica(fine.year)
     normalizzati = []
     for e in eventi:
-        if e.get("sport") != "Formula 1":
+        if e.get("sport") != "Formula 1" or e.get("da_epg"):
+            # Le voci EPG sono già state abbinate con criterio rigoroso in epg_teleboy.analizza.
             normalizzati.append(e)
             continue
         testi = [e.get(k) or "" for k in ("titolo", "titolo_src", "titolo_orig", "descrizione")]
