@@ -606,9 +606,11 @@ def normalizza_orari_f1(eventi, inizio, fine, programmi_tolti=None, sessioni=Non
                             ("titolo", "titolo_src", "titolo_orig", "descrizione"))
         # Mostra soltanto sessioni effettive: magazine, studi, rubriche (es. Blue Zoom)
         # e contenuti F1 senza una sessione riconoscibile non devono diventare riquadri live.
-        if not tipo_e and not any(
-                str(x.get("nome", "")).strip().upper() in emittenti_svizzere
-                for x in e.get("emittenti", [])):
+        titolo_f1 = " ".join(str(e.get(k) or "") for k in ("titolo", "titolo_src", "titolo_orig"))
+        gp_nel_titolo = bool(re.search(r"\b(?:gp|grand prix|gran premio)\b", titolo_f1, re.I))
+        fonte_svizzera = any(str(x.get("nome", "")).strip().upper() in emittenti_svizzere
+                             for x in e.get("emittenti", []))
+        if not tipo_e and not fonte_svizzera and not gp_nel_titolo:
             if programmi_tolti is not None:
                 programmi_tolti.append(
                     f'{(e.get("emittenti") or [{}])[0].get("nome", "F1")} '
