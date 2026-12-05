@@ -592,6 +592,8 @@ def normalizza_orari_f1(eventi, inizio, fine, programmi_tolti=None, sessioni=Non
             testi.extend(e["testi"])
         testo = " ".join(str(x) for x in testi)
         ufficiale = f1_orari.abbina(testo, e.get("ts"), sessioni)
+        if ufficiale is None:
+            ufficiale = f1_orari.abbina_vicina(testo, e.get("ts"), sessioni)
         if ufficiale is not None:
             e["ts"] = ufficiale
             normalizzati.append(e)
