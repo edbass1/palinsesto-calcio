@@ -1991,7 +1991,7 @@ def test_f1_orari_ufficiali():
          "descrizione": "", "emittenti": [{"nome": "DAZN Portogallo"}]},
         {"sport": "Formula 1", "ts": ts_paddock, "titolo": "Formula 1: Blue Zoom",
          "titolo_src": "Formula 1: Blue Zoom", "titolo_orig": "Formula 1: Blue Zoom",
-         "descrizione": "Rubrica e approfondimento sul Gran Premio", "emittenti": [{"nome": "SRF"}]},
+         "descrizione": "Rubrica e approfondimento sul Gran Premio", "emittenti": [{"nome": "DAZN Portogallo"}]},
         {"sport": "Formula 1", "ts": int(dt.datetime(2026, 12, 6, 21, 0, tzinfo=p.ROMA).timestamp()),
          "titolo": "Código F1 – Etihad Airways GP d'Abu Dabi",
          "titolo_src": "Código F1 – Etihad Airways GP d'Abu Dabi",
