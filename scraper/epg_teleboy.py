@@ -127,7 +127,7 @@ def analizza(xml, teleboy, conf, inizio, fine, diag=None, guida=None, sessioni_f
         # stesso titolo in diretta su un altro canale alla stessa ora (es. Il Lombardia su RSI e Rai 2): è diretta anche qui
         simultanea = not prima and any(abs(t - ts) <= 30 * 60 for t in dirette_altrove.get(_norm(titolo), []))
         testo_f1 = f"{titolo} {sotto} {desc}"
-        moto_contesto = bool(re.search(r"\b(motogp|moto\s*[23]|motomondiale)\b", testo_f1, re.I))
+        moto_contesto = bool(re.search(r"\b(motogp|moto\s*gp|moto\s*[23]|motomondiale)\b", testo_f1, re.I))
         f1_specifico = bool(re.search(r"\b(formula\s*1|formula\s*one|f1)\b", testo_f1, re.I))
         f1_contesto = not moto_contesto and bool(
             f1_specifico or re.search(r"\b(grand prix|gran premio)\b", testo_f1, re.I))
