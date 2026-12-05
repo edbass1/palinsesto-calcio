@@ -1260,6 +1260,8 @@ def genera_html(primo, ora, gruppi, falliti, senza, dove=None, altri=None, categ
                 '<span class="stato" aria-live="polite"></span></div>'
                 f'<div class="squadre"><span class="comp-tag">{esc(e["sport"].upper())}</span>'
                 f'<span class="sq">{esc(titolo)}</span>'
+                + ('<span class="f1-orario-avviso">Orario TV provvisorio: non verificato come inizio ufficiale della sessione</span>'
+                   if e.get("sport") == "Formula 1" and e.get("orario_f1_non_ufficiale") else '')
                 + (f'<span class="orig" lang="{esc(e.get("lingua") or "de")}">{esc(e["titolo_originale"])}</span>'
                    if e.get("titolo_originale") else '')
                  + (f'<span class="tv8-differita">In differita alle {", ".join(esc(x) for x in sorted(set(e["_tv8_differite"])))} anche su TV8 – DTT 8</span>'
