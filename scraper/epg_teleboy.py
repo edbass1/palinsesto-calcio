@@ -124,7 +124,14 @@ def analizza(xml, teleboy, conf, inizio, fine, diag=None, guida=None):
         prima = p.find("premiere") is not None
         # stesso titolo in diretta su un altro canale alla stessa ora (es. Il Lombardia su RSI e Rai 2): è diretta anche qui
         simultanea = not prima and any(abs(t - ts) <= 30 * 60 for t in dirette_altrove.get(_norm(titolo), []))
-        sport = A.sport_di(titolo) or A.sport_di(sotto) or next((v for c, v in sport_canale.items() if re.search(c, n, re.I)), None)
+        testo_f1 = f"{titolo} {sotto}"
+        f1_contesto = bool(re.search(r"\\b(formula\\s*1|formula\\s*one|f1|grand prix|gran premio)\\b", testo_f1, re.I))
+        f1_sessione = bool(f1_contesto and re.search(
+            r"\\b(fp[123]|free practice|practice [123]|practica [123]|prove libere|qualifying|qualifica|qualifiche|sprint|race|gara)\\b",
+            testo_f1, re.I))
+        sport = ("Formula 1" if f1_sessione else
+                 A.sport_di(titolo) or A.sport_di(sotto) or
+                 next((v for c, v in sport_canale.items() if re.search(c, n, re.I)), None))
         if not sport and sportivo:
             sport = A.sport_di(desc)
         if not sport and guida:  # guide extra (es. VTM, in olandese): parole -> sport
@@ -161,7 +168,7 @@ def analizza(xml, teleboy, conf, inizio, fine, diag=None, guida=None):
         elif not (A.RE_PARTECIPANTI.search(testo) or A.due_partecipanti(testo) or rx_torneo.search(testo)
                   or ((prima or live_parola or simultanea) and rx_ev.search(tutto))):
             motivo = "non sembra una gara"
-        elif not (prima or live_parola or sportivo or simultanea or tv8_motori):
+        elif not (prima or live_parola or sportivo or simultanea or tv8_motori or f1_sessione):
             motivo = ("non in diretta (canale con guida piena di repliche: serve 'live' o prima visione)" if esplicita
                       else "non in diretta (canale non sportivo, niente 'live' né prima visione)")
         if diag is not None:
