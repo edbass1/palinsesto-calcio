@@ -782,7 +782,8 @@ def test_epg_teleboy():
     assert avv == []
     f1 = [e for e in altri if e["sport"] == "Formula 1" and e["ts"] > ora.timestamp() + 12 * 3600]
     assert len(f1) == 1 and {"SRF", "RSI", "ORF 1", "SRF zwei"} <= {x["nome"] for x in f1[0]["emittenti"]}, f1
-    assert f1[0]["ts"] == int(dt.datetime(2026, 10, 11, 14, 0, tzinfo=p.ROMA).timestamp()), f1[0]
+    # L'orario di RSI è il riferimento live richiesto, anche se differisce dal calendario OpenF1.
+    assert f1[0]["ts"] == int(dt.datetime(2026, 10, 11, 13, 50, tzinfo=p.ROMA).timestamp()), f1[0]
     assert f1[0]["emittenti"][0]["nome"] == "SRF"  # prima lo streaming, poi i canali TV di Teleboy
     assert [(c["casa"], c["ospite"]) for c in calcio] == [("FC Lugano", "FC Luzern")], calcio
     assert not any("U23" in e["titolo"] for e in altri + calcio)  # "Fussball Frauen" su DF1
