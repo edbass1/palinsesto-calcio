@@ -1909,7 +1909,8 @@ def test_f1_orari_ufficiali():
     </tv>"""
     _, inizio, fine = p.finestra(dt.datetime(2026, 12, 6, 9, 0, tzinfo=p.ROMA))
     senza_calendario = E.analizza(xml, TeleboyFinto(), conf, inizio, fine, sessioni_f1=[])
-    assert senza_calendario == []  # senza orario ufficiale non si pubblica l'orario EPG
+    assert len(senza_calendario) == 1, senza_calendario
+    assert senza_calendario[0]["orario_f1_non_ufficiale"] is True, senza_calendario[0]
     eventi = E.analizza(xml, TeleboyFinto(), conf, inizio, fine, sessioni_f1=sessioni)
     assert len(eventi) == 1, eventi
     assert eventi[0]["ts"] == ufficiale, (eventi[0]["ts"], ufficiale)
@@ -1984,8 +1985,10 @@ def test_f1_orari_ufficiali():
     fine_test = dt.datetime(2026, 12, 12, 0, 0, tzinfo=p.ROMA)
     norm = A.normalizza_orari_f1(eventi_stream, ini_test, fine_test, sessioni=sessioni)
     assert len(norm) == 4 and not any("Código F1" in e["titolo"] for e in norm), norm
-    assert norm[0]["ts"] == int(dt.datetime(2026, 12, 5, 15, 0, tzinfo=p.ROMA).timestamp()), norm[0]
-    assert norm[1]["ts"] == ufficiale, norm[1]
+    # RSI è la fonte primaria per la gara: SRF viene allineata al suo orario live.
+    assert norm[0]["ts"] == ts_race_tv, norm[0]
+    assert norm[1]["ts"] == ts_race_tv, norm[1]
+    # La qualificazione portoghese non viene confusa con la gara RSI: usa OpenF1.
     assert norm[2]["ts"] == int(dt.datetime(2026, 12, 5, 15, 0, tzinfo=p.ROMA).timestamp()), norm[2]
     assert norm[3]["ts"] == ts_paddock, norm[3]
     print("Orari ufficiali F1 distinti da EPG e streaming; prove libere e Moto GP separate: OK")
