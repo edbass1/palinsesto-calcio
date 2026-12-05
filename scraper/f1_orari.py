@@ -51,7 +51,7 @@ def carica(anno):
 def _tipo(testo):
     """Restituisce il tipo sessione canonico dal titolo/sottotitolo/descrizione EPG."""
     t = re.sub(r"\s+", " ", (testo or "").lower())
-    if re.search(r"sprint\s*(?:qualifying|shootout)|(?:qualifiche?|qualifica(?:ção|cao))\s+(?:della?\s+|da\s+)?sprint", t):
+    if re.search(r"sprint\s*(?:qualifying|shootout)|(?:qualifiche?|qualifica(?:zione|zioni|ção|cao)?)\s+(?:della?\s+|da\s+)?sprint", t):
         return "sprint_qualifying"
     m = (re.search(r"\bfp\s*([123])\b", t)
          or re.search(r"\b(?:free practice|practice|prove libere|prova libera|freie[sr]?s? training|training|essais libres|entrenamientos libres|vrije training|treino livre|treino)\s*([123])\b", t)
