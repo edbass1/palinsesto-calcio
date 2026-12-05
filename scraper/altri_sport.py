@@ -633,8 +633,8 @@ def normalizza_orari_f1(eventi, inizio, fine, programmi_tolti=None, sessioni=Non
         svizzera = next((r for r in svizzere_f1 if r is not e
                          and abs(r["ts"] - e["ts"]) <= 36 * 3600
                          and _stesso_gp(r, e)
-                         and (not tipo_f1(r) or not tipo_e or tipo_f1(r) == tipo_e)
-                         and (tipo_f1(r) or tipo_e or not _sessione_f1(r) or not _sessione_f1(e)
+                         and tipo_e and (not tipo_f1(r) or tipo_f1(r) == tipo_e)
+                         and (tipo_f1(r) or not _sessione_f1(r) or not _sessione_f1(e)
                               or _sessione_f1(r) == _sessione_f1(e))), None)
         if svizzera is not None:
             e["ts"] = svizzera["ts"]
