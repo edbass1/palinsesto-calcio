@@ -140,16 +140,21 @@ def analizza(xml, teleboy, conf, inizio, fine, diag=None, guida=None, sessioni_f
             sport = next((v for r, v in (guida.get("sport_da_testo") or {}).items() if re.search(r, f"{titolo} {sotto}", re.I)), None)
         if not sport or sport == "Programma sportivo":
             continue  # non è sport (o è un programma generico)
-        if sport == "Formula 1" and f1_contesto:
+        if sport == "Formula 1":
             if not sessioni_f1_caricate:
                 sessioni_f1_local = f1_orari.carica(anno)
                 if fine.year != anno:
                     sessioni_f1_local = list(sessioni_f1_local) + f1_orari.carica(fine.year)
                 sessioni_f1_caricate = True
             ts_ufficiale = f1_orari.abbina(testo_f1, ts, sessioni_f1_local)
-            if ts_ufficiale is not None:
-                ts_evento = ts_ufficiale
-                f1_sessione = True
+            if ts_ufficiale is None:
+                # Non mostrare un orario TV spacciandolo per l'inizio della sessione F1.
+                if diag is not None:
+                    diag.append((n, ts, titolo + (f" | {sotto}" if sotto else ""),
+                                 "orario ufficiale F1 non trovato o sessione ambigua"))
+                continue
+            ts_evento = ts_ufficiale
+            f1_sessione = True
         if not (inizio.timestamp() <= ts_evento < fine.timestamp()):
             continue
         # TV8 trasmette F1 e Motomondiale anche in differita: conservarli e indicare la modalità.
