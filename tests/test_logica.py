@@ -1834,12 +1834,28 @@ def test_differite_tv8_in_linea():
         "titolo_orig": "Moto3 - GP Qatar: Gara",
         "descrizione": "Gara della Moto3 al GP Qatar.",
         "sport": "Motomondiale", "ts": ts + 3600, "fine": ts + 7200,
-        "emittenti": [{"nome": "TV8", "fta": True, "tv8_modalita": "DIFFERITA"}]
+        "emittenti": [{"nome": "TV8", "fta": True, "tv8_modalita": "DIFFERITA", "tv8_orario": "22:30"}]
     }
     h = p.genera_html(*p.finestra(ora)[:1], ora, [], [], [], [], [evento_moto_live, evento_moto_replica])
     assert 'class="comp differite-tv8"' not in h
     assert "Moto3 - GP Qatar: Gara" in h
     assert "In differita alle 22:30 anche su TV8 – DTT 8" in h
+    # La differita F1 va indicata nel riquadro live usando l'orario reale TV8 dell'EPG.
+    evento_f1_live = {
+        "titolo": "Formula 1 - GP Qatar: Qualifying", "titolo_src": "Formula 1 - GP Qatar: Qualifying",
+        "titolo_orig": "Formula 1 - GP Qatar: Qualifying", "descrizione": "",
+        "sport": "Formula 1", "ts": ts, "fine": ts + 7200, "emittenti": [{"nome": "SRF"}]
+    }
+    evento_f1_replica = {
+        "titolo": "Formula 1 - GP Qatar: Qualifying", "titolo_src": "Formula 1 - GP Qatar: Qualifying",
+        "titolo_orig": "Formula 1 - GP Qatar: Qualifying", "descrizione": "",
+        "sport": "Formula 1", "ts": ts + 3600, "fine": ts + 7200,
+        "emittenti": [{"nome": "TV8", "fta": True, "tv8_modalita": "DIFFERITA", "tv8_orario": "21:45"}]
+    }
+    hf1 = p.genera_html(*p.finestra(ora)[:1], ora, [], [], [], [], [evento_f1_live, evento_f1_replica])
+    assert "(differita=21:45 su TV8 – DTT 8)" in hf1
+    assert hf1.count("Formula 1 - GP Qatar: Qualifying") == 1
+
     # La pagina contiene una legenda generale Teleboy/VPN: non va controllata globalmente.
     assert p.altri_sport._sessione_moto({"titolo": "MotoGP Grid", "descrizione": "Pregara della MotoGP"}) is None
     assert p.altri_sport._sessione_moto({"titolo": "MotoGP Zona Rossa", "descrizione": "Commenti dopo la gara della MotoGP"}) is None
@@ -1973,9 +1989,9 @@ def test_f1_orari_ufficiali():
         {"sport": "Formula 1", "ts": ts_qual_tv, "titolo": "Formula 1, Qualificação – GP d'Abu Dhabi",
          "titolo_src": "Formula 1, Qualificação", "titolo_orig": "Formula 1, Qualificação",
          "descrizione": "", "emittenti": [{"nome": "DAZN Portogallo"}]},
-        {"sport": "Formula 1", "ts": ts_paddock, "titolo": "Formula 1, Paddock Club",
-         "titolo_src": "Formula 1, Paddock Club", "titolo_orig": "Formula 1, Paddock Club",
-         "descrizione": "", "emittenti": [{"nome": "DAZN Portogallo"}]},
+        {"sport": "Formula 1", "ts": ts_paddock, "titolo": "Formula 1: Blue Zoom",
+         "titolo_src": "Formula 1: Blue Zoom", "titolo_orig": "Formula 1: Blue Zoom",
+         "descrizione": "Rubrica e approfondimento sul Gran Premio", "emittenti": [{"nome": "SRF"}]},
         {"sport": "Formula 1", "ts": int(dt.datetime(2026, 12, 6, 21, 0, tzinfo=p.ROMA).timestamp()),
          "titolo": "Código F1 – Etihad Airways GP d'Abu Dabi",
          "titolo_src": "Código F1 – Etihad Airways GP d'Abu Dabi",
@@ -1985,13 +2001,14 @@ def test_f1_orari_ufficiali():
     ini_test = dt.datetime(2026, 12, 4, 0, 0, tzinfo=p.ROMA)
     fine_test = dt.datetime(2026, 12, 12, 0, 0, tzinfo=p.ROMA)
     norm = A.normalizza_orari_f1(eventi_stream, ini_test, fine_test, sessioni=sessioni)
-    assert len(norm) == 4 and not any("Código F1" in e["titolo"] for e in norm), norm
+    assert len(norm) == 3 and not any(
+        any(x in e["titolo"] for x in ("Código F1", "Blue Zoom", "Paddock Club")) for e in norm), norm
     # Ogni emittente svizzera è valida: SRF conserva il proprio orario e RSI quello della gara.
     assert norm[0]["ts"] == ts_qual_tv, norm[0]
     assert norm[1]["ts"] == ts_race_tv, norm[1]
     # La qualificazione portoghese non viene confusa con la gara RSI: usa OpenF1.
     assert norm[2]["ts"] == int(dt.datetime(2026, 12, 5, 15, 0, tzinfo=p.ROMA).timestamp()), norm[2]
-    assert norm[3]["ts"] == ts_paddock, norm[3]
+    assert not any("Blue Zoom" in e["titolo"] for e in norm)
     print("Orari ufficiali F1 distinti da EPG e streaming; prove libere e Moto GP separate: OK")
 
 
