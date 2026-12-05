@@ -577,41 +577,56 @@ def filtro_basket(cat=None):
 
 
 def normalizza_orari_f1(eventi, inizio, fine, programmi_tolti=None, sessioni=None):
-    """Sostituisce gli orari delle sessioni F1 di tutte le fonti con quelli del calendario."""
+    """Usa RSI come riferimento orario primario per la F1; OpenF1 è il fallback."""
+    # RSI trasmette le sessioni in diretta: il suo timestamp è l'orario da usare
+    # per tutte le altre fonti dello stesso GP/sessione, anche se l'EPG anticipa.
+    rsi_f1 = [e for e in eventi if e.get("sport") == "Formula 1"
+              and any(x.get("nome", "").strip().upper() == "RSI" for x in e.get("emittenti", []))]
     if sessioni is None:
         sessioni = f1_orari.carica(inizio.year)
         if fine.year != inizio.year:
             sessioni = list(sessioni) + f1_orari.carica(fine.year)
     normalizzati = []
     for e in eventi:
-        if e.get("sport") != "Formula 1" or e.get("da_epg"):
-            # Le voci EPG sono già state abbinate con criterio rigoroso in epg_teleboy.analizza.
+        if e.get("sport") != "Formula 1":
+            normalizzati.append(e)
+            continue
+        # Prima scelta: orario RSI per la stessa sessione e lo stesso GP.
+        rsi = next((r for r in rsi_f1 if r is not e
+                    and abs(r["ts"] - e["ts"]) <= 18 * 3600
+                    and _stesso_gp(r, e)
+                    and (not _sessione_f1(r) or not _sessione_f1(e)
+                         or _sessione_f1(r) == _sessione_f1(e))), None)
+        if rsi is not None:
+            e["ts"] = rsi["ts"]
+            e.pop("orario_f1_non_ufficiale", None)
+            normalizzati.append(e)
+            continue
+        # L'evento RSI stesso è già il riferimento live: non spostarlo sul calendario.
+        if any(x.get("nome", "").strip().upper() == "RSI" for x in e.get("emittenti", [])):
+            e.pop("orario_f1_non_ufficiale", None)
             normalizzati.append(e)
             continue
         testi = [e.get(k) or "" for k in ("titolo", "titolo_src", "titolo_orig", "descrizione")]
         if isinstance(e.get("testi"), (list, tuple)):
             testi.extend(e["testi"])
         testo = " ".join(str(x) for x in testi)
-        # L'orario fonte identifica la sessione solo nella finestra direzionale;
-        # il timestamp pubblicato resta sempre quello ufficiale del calendario.
+        # Seconda scelta: calendario OpenF1. Vale anche per EPG non abbinati a RSI.
         ufficiale = f1_orari.abbina(testo, e.get("ts"), sessioni)
         if ufficiale is not None:
             e["ts"] = ufficiale
-            normalizzati.append(e)
-        elif f1_orari.tipo_da_testo(testo) is not None or re.search(
-                r"\b(?:gp|grand prix|gran premio)\b", testo, re.I):
-            # Non cancellare una voce F1 solo perché il calendario non risponde
-            # o il titolo è ambiguo: conserva l'orario fonte, marcandolo come provvisorio.
+            e.pop("orario_f1_non_ufficiale", None)
+        elif not e.get("da_epg") and (f1_orari.tipo_da_testo(testo) is not None or re.search(
+                r"\b(?:gp|grand prix|gran premio)\b", testo, re.I)):
+            # Non cancellare una voce F1 se nessuna fonte oraria è abbinabile.
             e["orario_f1_non_ufficiale"] = True
-            normalizzati.append(e)
             if programmi_tolti is not None:
                 quando = dt.datetime.fromtimestamp(e["ts"], ROMA).strftime("%d/%m %H:%M")
                 emittente = (e.get("emittenti") or [{}])[0].get("nome", "F1")
                 programmi_tolti.append(
                     f'{emittente} {quando} {e.get("titolo_src") or e.get("titolo") or "Formula 1"} – '
-                    "orario EPG provvisorio: sessione ufficiale non abbinata")
-        else:
-            normalizzati.append(e)
+                    "orario fonte provvisorio: RSI/OpenF1 non abbinati")
+        normalizzati.append(e)
     return normalizzati
 
 
