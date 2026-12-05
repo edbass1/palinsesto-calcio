@@ -1146,30 +1146,48 @@ def genera_html(primo, ora, gruppi, falliti, senza, dove=None, altri=None, categ
     VPN_MANCANTI[:] = []
     esc = html.escape
     unifica_canali(gruppi, altri, dove)
-    # Le differite TV8 non sono eventi autonomi: si agganciano alla sessione
-    # MotoGP/Moto2/Moto3 in diretta e vengono mostrate come nota con l'orario.
+    # Le differite TV8 non sono eventi autonomi: si agganciano alla sessione live
+    # corrispondente e vengono indicate nel relativo riquadro.
     differite_tv8, altri_normali = [], []
     for e in (altri or []):
         em_diff = [x for x in e.get("emittenti", []) if x.get("tv8_modalita") == "DIFFERITA"]
         if em_diff:
-            if e.get("sport") == "Motomondiale":
-                differite_tv8.append(e)
+            if e.get("sport") in ("Motomondiale", "Formula 1"):
+                differite_tv8.extend((e, em) for em in em_diff)
             em_restanti = [x for x in e.get("emittenti", []) if x.get("tv8_modalita") != "DIFFERITA"]
             if em_restanti:
                 altri_normali.append({**e, "emittenti": em_restanti})
         else:
             altri_normali.append(e)
     altri = altri_normali
-    for replica in differite_tv8:
-        if not altri_sport._sessione_moto(replica):
-            continue
-        candidati = [diretta for diretta in altri
-                     if diretta.get("sport") == "Motomondiale"
-                     and altri_sport._sessione_moto(diretta)
-                     and altri_sport._stessa_sessione_moto(diretta, replica)]
+    for replica, em_diff in differite_tv8:
+        if replica.get("sport") == "Motomondiale":
+            if not altri_sport._sessione_moto(replica):
+                continue
+            candidati = [diretta for diretta in altri
+                         if diretta.get("sport") == "Motomondiale"
+                         and altri_sport._sessione_moto(diretta)
+                         and altri_sport._stessa_sessione_moto(diretta, replica)]
+        else:
+            testo_replica = " ".join(str(replica.get(k) or "") for k in
+                                     ("titolo", "titolo_src", "titolo_orig", "descrizione"))
+            tipo_replica = altri_sport.f1_orari.tipo_da_testo(testo_replica)
+            if not tipo_replica:
+                continue
+            candidati = []
+            for diretta in altri:
+                if diretta.get("sport") != "Formula 1":
+                    continue
+                testo_diretta = " ".join(str(diretta.get(k) or "") for k in
+                                         ("titolo", "titolo_src", "titolo_orig", "descrizione"))
+                if (altri_sport._stesso_gp(diretta, replica)
+                        and altri_sport.f1_orari.tipo_da_testo(testo_diretta) == tipo_replica):
+                    candidati.append(diretta)
         if len(candidati) == 1:
-            q_replica = dt.datetime.fromtimestamp(replica["ts"], ROMA)
-            candidati[0].setdefault("_tv8_differite", []).append(q_replica.strftime("%H:%M"))
+            orario = em_diff.get("tv8_orario")
+            if not orario:
+                orario = dt.datetime.fromtimestamp(replica["ts"], ROMA).strftime("%H:%M")
+            candidati[0].setdefault("_tv8_differite", []).append(orario)
     cat_calcio, cat_altro = classificatore(categorie if categorie is not None else carica_categorie())
     for g in gruppi:
         for e in g["partite"]:
@@ -1264,7 +1282,9 @@ def genera_html(primo, ora, gruppi, falliti, senza, dove=None, altri=None, categ
                    if e.get("sport") == "Formula 1" and e.get("orario_f1_non_ufficiale") else '')
                 + (f'<span class="orig" lang="{esc(e.get("lingua") or "de")}">{esc(e["titolo_originale"])}</span>'
                    if e.get("titolo_originale") else '')
-                 + (f'<span class="tv8-differita">In differita alle {", ".join(esc(x) for x in sorted(set(e["_tv8_differite"])))} anche su TV8 – DTT 8</span>'
+                 + ((f'<span class="tv8-differita">(differita={", ".join(esc(x) for x in sorted(set(e["_tv8_differite"])))} su TV8 – DTT 8)</span>'
+                      if e.get("sport") == "Formula 1" else
+                      f'<span class="tv8-differita">In differita alle {", ".join(esc(x) for x in sorted(set(e["_tv8_differite"])))} anche su TV8 – DTT 8</span>')
                     if e.get("_tv8_differite") else '') + '</div>'
                 f'<ul class="canali" aria-label="Dove">{em}</ul></li>')
     sez_altri = []
