@@ -604,6 +604,9 @@ def normalizza_orari_f1(eventi, inizio, fine, programmi_tolti=None, sessioni=Non
         tipo_e = tipo_f1(e)
         testo_f1 = " ".join(str(e.get(k) or "") for k in
                             ("titolo", "titolo_src", "titolo_orig", "descrizione"))
+        # Código F1 è un magazine, non una sessione del Gran Premio.
+        if re.search(r"\bc[oó]digo\s+f1\b", testo_f1, re.I):
+            continue
         # Mostra soltanto sessioni effettive: magazine, studi, rubriche (es. Blue Zoom)
         # e contenuti F1 senza una sessione riconoscibile non devono diventare riquadri live.
         titolo_f1 = " ".join(str(e.get(k) or "") for k in ("titolo", "titolo_src", "titolo_orig"))
