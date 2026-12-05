@@ -495,7 +495,11 @@ def unisci_eventi(eventi):
         # Preferisce l'orario EPG rispetto allo streaming anticipato; per F1 l'EPG
         # è già normalizzato all'orario ufficiale della sessione prima dell'unione.
         if e.get("da_epg") and not gia.get("da_epg"):
-            gia["ts"] = e["ts"]
+            # Per la F1 non sovrascrivere l'orario RSI live già scelto come riferimento.
+            gia_ha_rsi = e["sport"] == "Formula 1" and any(
+                x.get("nome", "").strip().upper() == "RSI" for x in gia["emittenti"])
+            if not gia_ha_rsi:
+                gia["ts"] = e["ts"]
         gia["fine"] = max(gia["fine"], e["fine"])
         if not gia.get("_squadre") or e.get("nfl_soprannomi") is None and squadre_evento(e):
             gia["_squadre"] = gia.get("_squadre") or squadre_evento(e)
