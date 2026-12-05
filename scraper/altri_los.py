@@ -23,6 +23,86 @@ def titolo_bello(t):
     return t
 
 
+F1_SCHEDULE_URL = "https://whenstherace.com/schedule.json"
+
+
+def scarica_calendario_f1():
+    """Calendario F1 con orari UTC di ogni sessione; fonte dati F1DB/sportstimes."""
+    req = urllib.request.Request(F1_SCHEDULE_URL, headers={"User-Agent": UA, "Accept": "application/json"})
+    with urllib.request.urlopen(req, timeout=25) as r:
+        dati = json.loads(r.read().decode("utf-8"))
+    if not isinstance(dati, list) or not dati:
+        raise ValueError("calendario F1 vuoto o non valido")
+    return dati
+
+
+def _f1_sessione(testo):
+    t = re.sub(r"[^a-z0-9]+", " ", testo.lower()).strip()
+    if re.search(r"sprint\s*(qualifying|shootout)|sprint quali", t):
+        return "sprintqualifying"
+    if re.search(r"\b(fp1|practice 1|free practice 1|first practice)\b", t):
+        return "fp1"
+    if re.search(r"\b(fp2|practice 2|free practice 2|second practice)\b", t):
+        return "fp2"
+    if re.search(r"\b(fp3|practice 3|free practice 3|third practice)\b", t):
+        return "fp3"
+    if re.search(r"\bsprint\b", t):
+        return "sprint"
+    if re.search(r"\b(qualifying|qualifica|qualifiche)\b", t):
+        return "qualifying"
+    if re.search(r"\b(race|grand prix|gran premio)\b", t):
+        return "race"
+    return None
+
+
+def _f1_istante(valore):
+    if isinstance(valore, dict):
+        valore = valore.get("utc") or valore.get("start") or valore.get("date")
+    if not isinstance(valore, str):
+        return None
+    try:
+        d = dt.datetime.fromisoformat(valore.replace("Z", "+00:00"))
+        if d.tzinfo is None:
+            d = d.replace(tzinfo=dt.timezone.utc)
+        return int(d.timestamp())
+    except ValueError:
+        return None
+
+
+def orario_ufficiale_f1(p, calendario):
+    """Trova la sessione F1 corrispondente; restituisce UTC solo se il match è univoco."""
+    sessione = _f1_sessione(f'{p.get("titolo", "")} {p.get("comp", "")}')
+    if not sessione:
+        return None
+    origine = dt.datetime.fromtimestamp(p["ts"], dt.timezone.utc).date()
+    candidati = []
+    for gp in calendario:
+        sessions = gp.get("sessions") or {}
+        for chiave, valore in sessions.items():
+            k = re.sub(r"[^a-z]", "", str(chiave).lower())
+            alias = {"sprintquali": "sprintqualifying", "sprintshootout": "sprintqualifying",
+                     "race": "race", "grandprix": "race"}
+            k = alias.get(k, k)
+            if k != sessione:
+                continue
+            ts = _f1_istante(valore)
+            if ts is None:
+                continue
+            giorno = dt.datetime.fromtimestamp(ts, dt.timezone.utc).date()
+            delta = abs((giorno - origine).days)
+            if delta <= 1:
+                candidati.append((delta, ts))
+        if sessione == "race" and not any(x[1] == _f1_istante(gp.get("utc")) for x in candidati):
+            ts = _f1_istante(gp.get("utc"))
+            if ts is not None and abs((dt.datetime.fromtimestamp(ts, dt.timezone.utc).date() - origine).days) <= 1:
+                candidati.append((abs((dt.datetime.fromtimestamp(ts, dt.timezone.utc).date() - origine).days), ts))
+    if not candidati:
+        return None
+    migliore = min(x[0] for x in candidati)
+    orari = {ts for delta, ts in candidati if delta == migliore}
+    return next(iter(orari)) if len(orari) == 1 else None
+
+
 def analizza_pagina(h, sport, durata, conf, teleboy, inizio, fine, escluso):
     """Eventi (formato altri_sport) di una pagina LiveOnSat; tutte le partite (anche senza canali, per NFL)."""
     regole, alias = conf.get("canali_in_chiaro", []), conf.get("alias_canali", [])
@@ -42,7 +122,7 @@ def analizza_pagina(h, sport, durata, conf, teleboy, inizio, fine, escluso):
             tb = teleboy.trova(n) if teleboy is not None else None
             emittenti.append({"nome": n, "pagina": None, "link": teleboy.link(tb) if tb else None, "vpn": "SVIZZERA" if tb else "",
                               "fta": fta, "teleboy": bool(tb), "teleboy_nome": tb})
-        out.append({"id": f"los:{p['ts']}:{tit.lower()}", "ts": p["ts"], "fine": p["ts"] + durata * 60, "sport": sport,
+        out.append({"id": f"los:{ts_evento}:{tit.lower()}", "ts": ts_evento, "fine": ts_evento + durata * 60, "sport": sport,
                     "titolo": titolo_bello(tit), "titolo_orig": f"{tit} {p['comp']}", "titolo_src": tit, "evento": True,
                     "lingua": "en", "descrizione": p["comp"], "comp": p["comp"], "da_los": True, "emittenti": emittenti})
     return out
