@@ -187,7 +187,7 @@ def analizza(xml, teleboy, conf, inizio, fine, diag=None, guida=None, sessioni_f
             motivo = "seconda parte della stessa diretta (unita)"
         elif prima_volta[k][1] < ts - 15 * 60 and not live_titolo:  # già andato in onda (non la parte subito prima)
             motivo = "replica (stesso titolo già in onda prima)"
-        elif not (A.RE_PARTECIPANTI.search(testo) or A.due_partecipanti(testo) or rx_torneo.search(testo)
+        elif not (f1_sessione or A.RE_PARTECIPANTI.search(testo) or A.due_partecipanti(testo) or rx_torneo.search(testo)
                   or ((prima or live_parola or simultanea) and rx_ev.search(tutto))):
             motivo = "non sembra una gara"
         elif not (prima or live_parola or sportivo or simultanea or tv8_motori or f1_sessione):
