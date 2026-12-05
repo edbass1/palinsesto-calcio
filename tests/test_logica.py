@@ -784,6 +784,7 @@ def test_epg_teleboy():
     assert len(f1) == 1 and {"SRF", "RSI", "ORF 1", "SRF zwei"} <= {x["nome"] for x in f1[0]["emittenti"]}, f1
     # È valido l'orario di qualunque emittente svizzera (SRF/RTS/RSI), non soltanto RSI.
     orari_svizzere = {
+        int(dt.datetime(2026, 10, 11, 13, 20, tzinfo=p.ROMA).timestamp()),
         int(dt.datetime(2026, 10, 11, 13, 50, tzinfo=p.ROMA).timestamp()),
         int(dt.datetime(2026, 10, 11, 14, 0, tzinfo=p.ROMA).timestamp()),
     }
