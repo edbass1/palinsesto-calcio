@@ -1870,7 +1870,8 @@ def test_f1_orari_ufficiali():
     assert F1.abbina("Formula 1: Free Practice 2", venerdi, sessioni) == fp2
     assert F1.abbina("Formula 1: Calificări", int(dt.datetime(2026, 12, 5, 14, 55, tzinfo=p.ROMA).timestamp()), sessioni) == int(dt.datetime(2026, 12, 5, 15, 0, tzinfo=p.ROMA).timestamp())
     assert F1.abbina("Formula 1: Cursa", int(dt.datetime(2026, 12, 6, 13, 20, tzinfo=p.ROMA).timestamp()), sessioni) == ufficiale
-    assert F1.abbina("Formula 1", venerdi, sessioni) is None  # due sessioni: non indovinare
+    venerdi_ambiguo = int(dt.datetime(2026, 12, 4, 10, 0, tzinfo=p.ROMA).timestamp())
+    assert F1.abbina("Formula 1", venerdi_ambiguo, sessioni) is None  # FP1 e FP2 vicine: non indovinare
     qualifica_tv = int(dt.datetime(2026, 12, 5, 14, 55, tzinfo=p.ROMA).timestamp())
     qualifica_ufficiale = int(dt.datetime(2026, 12, 5, 15, 0, tzinfo=p.ROMA).timestamp())
     assert F1.abbina("Formula 1 GP Abu Dhabi", qualifica_tv, sessioni) == qualifica_ufficiale
