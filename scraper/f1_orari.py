@@ -51,18 +51,18 @@ def carica(anno):
 def _tipo(testo):
     """Restituisce il tipo sessione canonico dal titolo/sottotitolo/descrizione EPG."""
     t = re.sub(r"\s+", " ", (testo or "").lower())
-    if re.search(r"sprint\s*(?:qualifying|shootout)|(?:qualifiche?|qualifica(?:zione|zioni|ção|cao)?)\s+(?:della?\s+|da\s+)?sprint", t):
+    if re.search(r"sprint\s*(?:qualifying|shootout)|(?:qualifiche?|qualifica(?:zione|zioni|ção|cao)?|calificari|calificări)\s+(?:della?\s+|da\s+|de\s+)?sprint", t):
         return "sprint_qualifying"
     m = (re.search(r"\bfp\s*([123])\b", t)
-         or re.search(r"\b(?:free practice|practice|prove libere|prova libera|freie[sr]?s? training|training|essais libres|entrenamientos libres|vrije training|treino livre|treino)\s*([123])\b", t)
+         or re.search(r"\b(?:free practice|practice|prove libere|prova libera|freie[sr]?s? training|training|essais libres|entrenamientos libres|vrije training|treino livre|treino|antrenamente libere|antrenament liber|antrenament)\s*([123])\b", t)
          or re.search(r"\b([123])\s*\.?\s*(?:freie[sr]?s? training|training|essais libres)\b", t))
     if m:
         return "practice" + m.group(1)
-    if re.search(r"\b(qualifying|qualification|qualifica|qualifiche|qualificação|qualificacao|qualifikation|qualifications?)\b", t):
+    if re.search(r"\b(qualifying|qualification|qualifica|qualifiche|qualificação|qualificacao|calificari|calificări|calificare|qualifikation|qualifications?)\b", t):
         return "qualifying"
     if re.search(r"\bsprint\b", t):
         return "sprint"
-    if re.search(r"\b(race|gara|rennen|carrera|course|corrida)\b", t):
+    if re.search(r"\b(race|gara|rennen|carrera|course|corrida|cursa|cursă)\b", t):
         return "race"
     return None
 
