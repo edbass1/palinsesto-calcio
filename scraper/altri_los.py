@@ -109,8 +109,22 @@ def analizza_pagina(h, sport, durata, conf, teleboy, inizio, fine, escluso):
     regole = list(regole) + list(conf.get("canali_per_sport", {}).get(sport, []))  # es. Idman TV per il basket
     escludi = ["dazn"] + [x for x in conf.get("escludi_canali", []) if x]
     out = []
+    calendario_f1 = None
+    if sport == "Formula 1":
+        try:
+            calendario_f1 = scarica_calendario_f1()
+        except Exception:
+            calendario_f1 = None
     for p in L.analizza(h, regole, alias, escludi, teleboy):
-        if not (inizio.timestamp() <= p["ts"] < fine.timestamp()):
+        ts_evento = p["ts"]
+        if sport == "Formula 1":
+            # Solo sessioni con almeno un'emittente gratuita; l'orario viene dal calendario sessioni.
+            if not (p["canali_fta"] or p["canali_teleboy"]) or calendario_f1 is None:
+                continue
+            ts_evento = orario_ufficiale_f1(p, calendario_f1)
+            if ts_evento is None:
+                continue
+        if not (inizio.timestamp() <= ts_evento < fine.timestamp()):
             continue
         tit = re.sub(r"\s+", " ", p["titolo"]).strip()
         if re.fullmatch(r"[-\s]*(\w\s){3,}\w?[-\s]*", tit + " ") or re.search(r"(\b\w\b\s){4,}", tit):
