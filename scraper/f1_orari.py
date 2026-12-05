@@ -114,8 +114,8 @@ def _tipo_sessione(sessione):
 def abbina(testo, ts_epg, sessioni):
     """Timestamp UTC ufficiale della sessione corrispondente, o None se ambigua/non trovata.
 
-    L'EPG serve solo a identificare la sessione entro una finestra di otto ore.
-    Per programmi generici si associa soltanto quando la sessione vicina è unica:
+    L'EPG serve solo a identificare la sessione entro una finestra di anticipo di sei ore
+    e ritardo massimo di quindici minuti. Per programmi generici si associa solo se unica:
     mai scegliere a intuito tra FP1/FP2 o Sprint/Qualifiche.
     """
     if not sessioni:
@@ -124,13 +124,15 @@ def abbina(testo, ts_epg, sessioni):
         ts_tv = int(ts_epg)
     except (TypeError, ValueError, OverflowError):
         return None
-    # La guida può iniziare prima della sessione: includi anche il giorno
-    # successivo (es. GP d'Australia trasmesso in Italia dopo mezzanotte).
+    # La trasmissione può iniziare in anticipo (anche a cavallo della mezzanotte),
+    # ma non va confusa con un programma mandato ore dopo la sessione.
     vicine = []
     for s in sessioni:
         inizio = _data(s.get("date_start"))
-        if inizio and abs(inizio.timestamp() - ts_tv) <= 8 * 3600:
-            vicine.append((s, inizio))
+        if inizio:
+            delta = inizio.timestamp() - ts_tv
+            if -15 * 60 <= delta <= 6 * 3600:
+                vicine.append((s, inizio))
     if not vicine:
         return None
     tipo = _tipo(testo)
