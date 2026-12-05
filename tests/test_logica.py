@@ -1891,6 +1891,8 @@ def test_f1_orari_ufficiali():
       </programme>
     </tv>"""
     _, inizio, fine = p.finestra(dt.datetime(2026, 12, 6, 9, 0, tzinfo=p.ROMA))
+    senza_calendario = E.analizza(xml, TeleboyFinto(), conf, inizio, fine, sessioni_f1=[])
+    assert senza_calendario == []  # senza orario ufficiale non si pubblica l'orario EPG
     eventi = E.analizza(xml, TeleboyFinto(), conf, inizio, fine, sessioni_f1=sessioni)
     assert len(eventi) == 1, eventi
     assert eventi[0]["ts"] == ufficiale, (eventi[0]["ts"], ufficiale)
