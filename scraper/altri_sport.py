@@ -596,7 +596,7 @@ def normalizza_orari_f1(eventi, inizio, fine, programmi_tolti=None, sessioni=Non
             e["ts"] = ufficiale
             normalizzati.append(e)
         elif f1_orari.tipo_da_testo(testo) is not None or re.search(
-                r"\\b(?:gp|grand prix|gran premio)\\b", testo, re.I):
+                r"\b(?:gp|grand prix|gran premio)\b", testo, re.I):
             if programmi_tolti is not None:
                 quando = dt.datetime.fromtimestamp(e["ts"], ROMA).strftime("%d/%m %H:%M")
                 emittente = (e.get("emittenti") or [{}])[0].get("nome", "F1")
