@@ -584,7 +584,18 @@ def normalizza_orari_f1(eventi, inizio, fine, programmi_tolti=None, sessioni=Non
     """Usa l'orario di qualunque emittente svizzera F1; OpenF1 è il fallback."""
     # SRF, RTS e RSI sono tutte fonti svizzere valide: non si privilegia RSI.
     emittenti_svizzere = {"SRF", "RTS", "RSI"}
+
+    def non_live_f1(e):
+        testo = " ".join(str(e.get(k) or "") for k in
+                         ("titolo", "titolo_src", "titolo_orig", "descrizione"))
+        # Esclude pre-show, paddock, studi e rubriche: non sono sessioni live.
+        return bool(re.search(
+            r"\\b(?:paddock|blue\\s*zoom|studio|magazine|highlights|best\\s+of|recap|review)\\b"
+            r"|\\bpre[\\s-]*(?:gara|qualifiche?|qualifying|race)\\b|\\bpregara\\b|\\bprequalifiche\\b",
+            testo, re.I))
+
     svizzere_f1 = [e for e in eventi if e.get("sport") == "Formula 1"
+                   and not non_live_f1(e)
                    and any(str(x.get("nome", "")).strip().upper() in emittenti_svizzere
                            for x in e.get("emittenti", []))]
     if sessioni is None:
@@ -604,11 +615,10 @@ def normalizza_orari_f1(eventi, inizio, fine, programmi_tolti=None, sessioni=Non
         tipo_e = tipo_f1(e)
         testo_f1 = " ".join(str(e.get(k) or "") for k in
                             ("titolo", "titolo_src", "titolo_orig", "descrizione"))
-        # Código F1 è un magazine, non una sessione del Gran Premio.
-        if re.search(r"\bc[oó]digo\s+f1\b", testo_f1, re.I):
+        # Programmi di contorno (Paddock Pre Gara/Pre Qualifiche, Blue Zoom, studi):
+        # non devono mai comparire come eventi live autonomi.
+        if non_live_f1(e) or re.search(r"\\bc[oó]digo\\s+f1\\b", testo_f1, re.I):
             continue
-        # Mostra soltanto sessioni effettive: magazine, studi, rubriche (es. Blue Zoom)
-        # e contenuti F1 senza una sessione riconoscibile non devono diventare riquadri live.
         titolo_f1 = " ".join(str(e.get(k) or "") for k in ("titolo", "titolo_src", "titolo_orig"))
         gp_nel_titolo = bool(re.search(r"\b(?:gp|grand prix|gran premio)\b", titolo_f1, re.I))
         fonte_svizzera = any(str(x.get("nome", "")).strip().upper() in emittenti_svizzere
@@ -645,16 +655,17 @@ def normalizza_orari_f1(eventi, inizio, fine, programmi_tolti=None, sessioni=Non
         if ufficiale is not None:
             e["ts"] = ufficiale
             e.pop("orario_f1_non_ufficiale", None)
-        elif not e.get("da_epg") and (f1_orari.tipo_da_testo(testo) is not None or re.search(
-                r"\b(?:gp|grand prix|gran premio)\b", testo, re.I)):
-            # Non cancellare una voce F1 se nessuna fonte oraria è abbinabile.
-            e["orario_f1_non_ufficiale"] = True
+        elif not any(str(x.get("nome", "")).strip().upper() in emittenti_svizzere
+                      for x in e.get("emittenti", [])):
+            # Se non è una sessione verificabile nel calendario e non arriva da una
+            # guida svizzera, non mostrarla come diretta né con un orario provvisorio.
             if programmi_tolti is not None:
                 quando = dt.datetime.fromtimestamp(e["ts"], ROMA).strftime("%d/%m %H:%M")
                 emittente = (e.get("emittenti") or [{}])[0].get("nome", "F1")
                 programmi_tolti.append(
                     f'{emittente} {quando} {e.get("titolo_src") or e.get("titolo") or "Formula 1"} – '
-                    "orario fonte provvisorio: RSI/OpenF1 non abbinati")
+                    "sessione live non verificata")
+            continue
         normalizzati.append(e)
     return normalizzati
 
