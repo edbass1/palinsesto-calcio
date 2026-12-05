@@ -581,11 +581,12 @@ def filtro_basket(cat=None):
 
 
 def normalizza_orari_f1(eventi, inizio, fine, programmi_tolti=None, sessioni=None):
-    """Usa RSI come riferimento orario primario per la F1; OpenF1 è il fallback."""
-    # RSI trasmette le sessioni in diretta: il suo timestamp è l'orario da usare
-    # per tutte le altre fonti dello stesso GP/sessione, anche se l'EPG anticipa.
-    rsi_f1 = [e for e in eventi if e.get("sport") == "Formula 1"
-              and any(x.get("nome", "").strip().upper() == "RSI" for x in e.get("emittenti", []))]
+    """Usa l'orario di qualunque emittente svizzera F1; OpenF1 è il fallback."""
+    # SRF, RTS e RSI sono tutte fonti svizzere valide: non si privilegia RSI.
+    emittenti_svizzere = {"SRF", "RTS", "RSI"}
+    svizzere_f1 = [e for e in eventi if e.get("sport") == "Formula 1"
+                   and any(str(x.get("nome", "")).strip().upper() in emittenti_svizzere
+                           for x in e.get("emittenti", []))]
     if sessioni is None:
         sessioni = f1_orari.carica(inizio.year)
         if fine.year != inizio.year:
@@ -595,7 +596,7 @@ def normalizza_orari_f1(eventi, inizio, fine, programmi_tolti=None, sessioni=Non
         if e.get("sport") != "Formula 1":
             normalizzati.append(e)
             continue
-        # Prima scelta: orario RSI per la stessa sessione e lo stesso GP.
+        # Prima scelta: orario di una qualunque guida svizzera per lo stesso GP/sessione.
         def tipo_f1(x):
             testo_x = " ".join(str(x.get(k) or "") for k in
                                ("titolo", "titolo_src", "titolo_orig", "descrizione"))
@@ -606,19 +607,19 @@ def normalizza_orari_f1(eventi, inizio, fine, programmi_tolti=None, sessioni=Non
         # "Código F1" è un magazine DAZN, non una sessione del Gran Premio.
         if re.search(r"\bc[oó]digo\s+f1\b", testo_f1, re.I):
             continue
-        rsi = next((r for r in rsi_f1 if r is not e
-                    and abs(r["ts"] - e["ts"]) <= 36 * 3600
-                    and _stesso_gp(r, e)
-                    and (not tipo_f1(r) or not tipo_e or tipo_f1(r) == tipo_e)
-                    and (tipo_f1(r) or tipo_e or not _sessione_f1(r) or not _sessione_f1(e)
-                         or _sessione_f1(r) == _sessione_f1(e))), None)
-        if rsi is not None:
-            e["ts"] = rsi["ts"]
+        svizzera = next((r for r in svizzere_f1 if r is not e
+                         and abs(r["ts"] - e["ts"]) <= 36 * 3600
+                         and _stesso_gp(r, e)
+                         and (not tipo_f1(r) or not tipo_e or tipo_f1(r) == tipo_e)
+                         and (tipo_f1(r) or tipo_e or not _sessione_f1(r) or not _sessione_f1(e)
+                              or _sessione_f1(r) == _sessione_f1(e))), None)
+        if svizzera is not None:
+            e["ts"] = svizzera["ts"]
             e.pop("orario_f1_non_ufficiale", None)
             normalizzati.append(e)
             continue
-        # L'evento RSI stesso è già il riferimento live: non spostarlo sul calendario.
-        if any(x.get("nome", "").strip().upper() == "RSI" for x in e.get("emittenti", [])):
+        # L'evento di una guida svizzera è già un riferimento live: non spostarlo sul calendario.
+        if any(str(x.get("nome", "")).strip().upper() in emittenti_svizzere for x in e.get("emittenti", [])):
             e.pop("orario_f1_non_ufficiale", None)
             normalizzati.append(e)
             continue
@@ -689,13 +690,13 @@ def raccogli_altri(inizio, fine, ora, rx_femminile, srg=SRG, scarica_srg_fn=None
         if err:
             falliti.append(f"DAZN altri sport: {err}")
         tutti += [e for e in ev if e["sport"] != "Calcio"]
-    # Per la sola Formula 1 non mostrare DAZN: restano i canali pubblici/in chiaro.
-    # Il filtro è locale a questa disciplina e non modifica calcio né altri sport.
-    tutti = [e for e in tutti if not (
-        e.get("sport") == "Formula 1"
-        and any(re.search(r"\bdazn\b", str(x.get("nome") or ""), re.I)
-                for x in e.get("emittenti", []))
-    )]
+    # Per la sola Formula 1 rimuove le singole emittenti DAZN, senza perdere
+    # l'evento se è disponibile anche su un canale pubblico/svizzero.
+    for e in tutti:
+        if e.get("sport") == "Formula 1":
+            e["emittenti"] = [x for x in e.get("emittenti", [])
+                              if not re.search(r"\bdazn\b", str(x.get("nome") or ""), re.I)]
+    tutti = [e for e in tutti if e.get("sport") != "Formula 1" or e.get("emittenti")]
     # Prima dell'unione, tutte le fonti F1 vengono allineate all'inizio ufficiale della sessione.
     tutti = normalizza_orari_f1(tutti, inizio, fine, programmi_tolti)
     tutti = [e for e in tutti if inizio.timestamp() <= e["ts"] < fine.timestamp() and e["fine"] > ora.timestamp()]
