@@ -607,7 +607,7 @@ def normalizza_orari_f1(eventi, inizio, fine, programmi_tolti=None, sessioni=Non
         if re.search(r"\bc[oó]digo\s+f1\b", testo_f1, re.I):
             continue
         rsi = next((r for r in rsi_f1 if r is not e
-                    and abs(r["ts"] - e["ts"]) <= 18 * 3600
+                    and abs(r["ts"] - e["ts"]) <= 36 * 3600
                     and _stesso_gp(r, e)
                     and (not tipo_f1(r) or not tipo_e or tipo_f1(r) == tipo_e)
                     and (tipo_f1(r) or tipo_e or not _sessione_f1(r) or not _sessione_f1(e)
