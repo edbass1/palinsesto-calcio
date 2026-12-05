@@ -1904,7 +1904,20 @@ def test_f1_orari_ufficiali():
     assert eventi[0]["ts"] == ufficiale, (eventi[0]["ts"], ufficiale)
     em = eventi[0]["emittenti"][0]
     assert em["nome"] == "TV8" and em["tv8_orario"] == "11:30", em
-    print("Orario ufficiale F1 distinto dall'orario EPG TV8: OK")
+
+    # Anche una sessione di prove libere senza "Grand Prix" nel titolo deve comparire.
+    xml_fp1 = b"""<tv>
+      <channel id="TV8.test"><display-name>TV8</display-name></channel>
+      <programme start="20261204080000 +0100" stop="20261204120000 +0100" channel="TV8.test">
+        <title>Formula 1: Free Practice 1</title>
+        <desc>Formula 1 Free Practice 1.</desc>
+      </programme>
+    </tv>"""
+    _, inizio_fp, fine_fp = p.finestra(dt.datetime(2026, 12, 4, 7, 0, tzinfo=p.ROMA))
+    fp_eventi = E.analizza(xml_fp1, TeleboyFinto(), conf, inizio_fp, fine_fp, sessioni_f1=sessioni)
+    assert len(fp_eventi) == 1, fp_eventi
+    assert fp_eventi[0]["ts"] == fp1, fp_eventi[0]
+    print("Orari ufficiali F1 distinti dall'EPG TV8, incluse le prove libere: OK")
 
 
 test_f1_orari_ufficiali()
