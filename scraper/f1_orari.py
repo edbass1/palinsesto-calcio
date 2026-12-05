@@ -90,21 +90,23 @@ def abbina(testo, ts_epg, sessioni):
     if not sessioni:
         return None
     try:
-        giorno = dt.datetime.fromtimestamp(int(ts_epg), ROMA).date()
+        ts_tv = int(ts_epg)
     except (TypeError, ValueError, OverflowError):
         return None
-    del_giorno = []
+    # La guida può iniziare prima della sessione: includi anche il giorno
+    # successivo (es. GP d'Australia trasmesso in Italia dopo mezzanotte).
+    vicine = []
     for s in sessioni:
         inizio = _data(s.get("date_start"))
-        if inizio and inizio.astimezone(ROMA).date() == giorno:
-            del_giorno.append((s, inizio))
-    if not del_giorno:
+        if inizio and abs(inizio.timestamp() - ts_tv) <= 8 * 3600:
+            vicine.append((s, inizio))
+    if not vicine:
         return None
     tipo = _tipo(testo)
     if tipo:
-        candidati = [(s, d) for s, d in del_giorno if _tipo_sessione(s) == tipo]
+        candidati = [(s, d) for s, d in vicine if _tipo_sessione(s) == tipo]
     else:
-        candidati = del_giorno
+        candidati = vicine
     if len(candidati) != 1:
         return None
     return int(candidati[0][1].timestamp())
