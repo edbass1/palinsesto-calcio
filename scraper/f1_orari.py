@@ -67,6 +67,33 @@ def _tipo(testo):
     return None
 
 
+def abbina_vicina(testo, ts_epg, sessioni, max_distanza=60 * 60, margine=30 * 60):
+    """Usa l'orario fonte solo per identificare la sessione se è molto vicino.
+
+    Non riutilizza mai quell'orario nell'evento: restituisce comunque date_start
+    del calendario. Utile per feed streaming che anticipano di pochi minuti.
+    """
+    try:
+        ts_fonte = int(ts_epg)
+    except (TypeError, ValueError, OverflowError):
+        return None
+    tipo = _tipo(testo)
+    candidati = []
+    for s in sessioni or []:
+        inizio = _data(s.get("date_start"))
+        if not inizio or (tipo and _tipo_sessione(s) != tipo):
+            continue
+        distanza = abs(inizio.timestamp() - ts_fonte)
+        if distanza <= max_distanza:
+            candidati.append((distanza, inizio))
+    if not candidati:
+        return None
+    candidati.sort(key=lambda x: x[0])
+    if len(candidati) > 1 and candidati[1][0] - candidati[0][0] < margine:
+        return None
+    return int(candidati[0][1].timestamp())
+
+
 def tipo_da_testo(testo):
     """Tipo sessione riconosciuto nel titolo EPG o streaming, oppure None."""
     return _tipo(testo)
