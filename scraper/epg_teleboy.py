@@ -151,6 +151,10 @@ def analizza(xml, teleboy, conf, inizio, fine, diag=None, guida=None, sessioni_f
                 sessioni_f1_caricate = True
             ts_ufficiale = f1_orari.abbina(testo_f1, ts, sessioni_f1_local)
             if ts_ufficiale is None:
+                # La guida può anticipare di pochi minuti: usarla solo per identificare la sessione,
+                # mai come orario mostrato. La tolleranza stretta evita di confondere pre-show e sessioni.
+                ts_ufficiale = f1_orari.abbina_vicina(testo_f1, ts, sessioni_f1_local, max_distanza=15 * 60)
+            if ts_ufficiale is None:
                 # Non mostrare un orario TV spacciandolo per l'inizio della sessione F1.
                 if diag is not None:
                     diag.append((n, ts, titolo + (f" | {sotto}" if sotto else ""),
