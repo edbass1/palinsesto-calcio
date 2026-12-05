@@ -1871,6 +1871,10 @@ def test_f1_orari_ufficiali():
     assert F1.abbina("Formula 1: Calificări", int(dt.datetime(2026, 12, 5, 14, 55, tzinfo=p.ROMA).timestamp()), sessioni) == int(dt.datetime(2026, 12, 5, 15, 0, tzinfo=p.ROMA).timestamp())
     assert F1.abbina("Formula 1: Cursa", int(dt.datetime(2026, 12, 6, 13, 20, tzinfo=p.ROMA).timestamp()), sessioni) == ufficiale
     assert F1.abbina("Formula 1", venerdi, sessioni) is None  # due sessioni: non indovinare
+    qualifica_tv = int(dt.datetime(2026, 12, 5, 14, 55, tzinfo=p.ROMA).timestamp())
+    qualifica_ufficiale = int(dt.datetime(2026, 12, 5, 15, 0, tzinfo=p.ROMA).timestamp())
+    assert F1.abbina("Formula 1 GP Abu Dhabi", qualifica_tv, sessioni) is None
+    assert F1.abbina_vicina("Formula 1 GP Abu Dhabi", qualifica_tv, sessioni) == qualifica_ufficiale
     # In Australia la trasmissione può iniziare la sera italiana prima della gara dopo mezzanotte.
     gara_australia = [{"session_name": "Race", "date_start": "2026-03-08T04:00:00+00:00"}]
     tv_sabato = int(dt.datetime(2026, 3, 7, 23, 30, tzinfo=p.ROMA).timestamp())
@@ -1940,8 +1944,8 @@ def test_f1_orari_ufficiali():
     ts_race_tv = int(dt.datetime(2026, 12, 6, 13, 20, tzinfo=p.ROMA).timestamp())
     ts_paddock = int(dt.datetime(2026, 12, 9, 23, 0, tzinfo=p.ROMA).timestamp())
     eventi_stream = [
-        {"sport": "Formula 1", "ts": ts_qual_tv, "titolo": "GP di Abu Dhabi, qualifiche",
-         "titolo_src": "Formel 1: GP Abu Dhabi: Qualifying", "titolo_orig": "Formel 1: GP Abu Dhabi: Qualifying",
+        {"sport": "Formula 1", "ts": ts_qual_tv, "titolo": "GP di Abu Dhabi",
+         "titolo_src": "Formel 1: GP Abu Dhabi", "titolo_orig": "Formel 1: GP Abu Dhabi",
          "descrizione": "", "emittenti": [{"nome": "SRF"}]},
         {"sport": "Formula 1", "ts": ts_race_tv, "titolo": "GP di Abu Dhabi, gara",
          "titolo_src": "Formel 1: GP Abu Dhabi: Rennen", "titolo_orig": "Formel 1: GP Abu Dhabi: Rennen",
