@@ -600,13 +600,16 @@ def normalizza_orari_f1(eventi, inizio, fine, programmi_tolti=None, sessioni=Non
             normalizzati.append(e)
         elif f1_orari.tipo_da_testo(testo) is not None or re.search(
                 r"\b(?:gp|grand prix|gran premio)\b", testo, re.I):
+            # Non cancellare una voce F1 solo perché il calendario non risponde
+            # o il titolo è ambiguo: conserva l'orario fonte, marcandolo come provvisorio.
+            e["orario_f1_non_ufficiale"] = True
+            normalizzati.append(e)
             if programmi_tolti is not None:
                 quando = dt.datetime.fromtimestamp(e["ts"], ROMA).strftime("%d/%m %H:%M")
                 emittente = (e.get("emittenti") or [{}])[0].get("nome", "F1")
                 programmi_tolti.append(
                     f'{emittente} {quando} {e.get("titolo_src") or e.get("titolo") or "Formula 1"} – '
-                    "orario ufficiale F1 non trovato o sessione ambigua")
-            # Una sessione senza abbinamento non deve conservare l'orario della trasmissione.
+                    "orario EPG provvisorio: sessione ufficiale non abbinata")
         else:
             normalizzati.append(e)
     return normalizzati
