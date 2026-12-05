@@ -491,8 +491,8 @@ def unisci_eventi(eventi):
         gia["_fonti"].append(e)
         gia["ids"].add(e["id"])
         gia["testi"].append(e["titolo_orig"])
-        # Preferisce l'orario della guida TV, che coincide con l'inizio della gara,
-        # al collegamento streaming che può partire in anticipo.
+        # Preferisce l'orario EPG rispetto allo streaming anticipato; per F1 l'EPG
+        # è già normalizzato all'orario ufficiale della sessione prima dell'unione.
         if e.get("da_epg") and not gia.get("da_epg"):
             gia["ts"] = e["ts"]
         gia["fine"] = max(gia["fine"], e["fine"])
