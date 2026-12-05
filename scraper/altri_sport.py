@@ -9,6 +9,7 @@ import time
 import urllib.request
 
 import traduci
+import f1_orari
 from zoneinfo import ZoneInfo
 
 ROMA = ZoneInfo("Europe/Rome")
@@ -575,6 +576,39 @@ def filtro_basket(cat=None):
     return fn
 
 
+def normalizza_orari_f1(eventi, inizio, fine, programmi_tolti=None, sessioni=None):
+    """Sostituisce gli orari delle sessioni F1 di tutte le fonti con quelli del calendario."""
+    if sessioni is None:
+        sessioni = f1_orari.carica(inizio.year)
+        if fine.year != inizio.year:
+            sessioni = list(sessioni) + f1_orari.carica(fine.year)
+    normalizzati = []
+    for e in eventi:
+        if e.get("sport") != "Formula 1":
+            normalizzati.append(e)
+            continue
+        testi = [e.get(k) or "" for k in ("titolo", "titolo_src", "titolo_orig", "descrizione")]
+        if isinstance(e.get("testi"), (list, tuple)):
+            testi.extend(e["testi"])
+        testo = " ".join(str(x) for x in testi)
+        ufficiale = f1_orari.abbina(testo, e.get("ts"), sessioni)
+        if ufficiale is not None:
+            e["ts"] = ufficiale
+            normalizzati.append(e)
+        elif f1_orari.tipo_da_testo(testo) is not None or re.search(
+                r"\\b(?:gp|grand prix|gran premio)\\b", testo, re.I):
+            if programmi_tolti is not None:
+                quando = dt.datetime.fromtimestamp(e["ts"], ROMA).strftime("%d/%m %H:%M")
+                emittente = (e.get("emittenti") or [{}])[0].get("nome", "F1")
+                programmi_tolti.append(
+                    f'{emittente} {quando} {e.get("titolo_src") or e.get("titolo") or "Formula 1"} – '
+                    "orario ufficiale F1 non trovato o sessione ambigua")
+            # Una sessione senza abbinamento non deve conservare l'orario della trasmissione.
+        else:
+            normalizzati.append(e)
+    return normalizzati
+
+
 def raccogli_altri(inizio, fine, ora, rx_femminile, srg=SRG, scarica_srg_fn=None, scarica_ard_fn=None,
                    conf=None, programmi_tolti=None, scarica_dazn_fn=None, scarica_tb_fn=None, scarica_los_fn=None,
                    scarica_el_fn=None, scarica_pp_fn=None, categorie=None):
@@ -619,6 +653,8 @@ def raccogli_altri(inizio, fine, ora, rx_femminile, srg=SRG, scarica_srg_fn=None
         if err:
             falliti.append(f"DAZN altri sport: {err}")
         tutti += [e for e in ev if e["sport"] != "Calcio"]
+    # Prima dell'unione, tutte le fonti F1 vengono allineate all'inizio ufficiale della sessione.
+    tutti = normalizza_orari_f1(tutti, inizio, fine, programmi_tolti)
     tutti = [e for e in tutti if inizio.timestamp() <= e["ts"] < fine.timestamp() and e["fine"] > ora.timestamp()]
     tenuti = []
     rx_salvo = _rx_salvo()
