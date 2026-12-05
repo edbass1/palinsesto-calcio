@@ -114,8 +114,8 @@ def _tipo_sessione(sessione):
 def abbina(testo, ts_epg, sessioni):
     """Timestamp UTC ufficiale della sessione corrispondente, o None se ambigua/non trovata.
 
-    L'EPG serve solo a identificare la sessione entro una finestra di anticipo di sei ore
-    e ritardo massimo di quindici minuti. Per programmi generici si associa solo se unica:
+    L'EPG serve solo a identificare la sessione: fino a sei ore di anticipo; per un titolo
+    con sessione esplicita ammette fino a tre ore di ritardo, per un titolo generico quindici minuti.
     mai scegliere a intuito tra FP1/FP2 o Sprint/Qualifiche.
     """
     if not sessioni:
@@ -124,18 +124,20 @@ def abbina(testo, ts_epg, sessioni):
         ts_tv = int(ts_epg)
     except (TypeError, ValueError, OverflowError):
         return None
-    # La trasmissione può iniziare in anticipo (anche a cavallo della mezzanotte),
-    # ma non va confusa con un programma mandato ore dopo la sessione.
+    # La trasmissione può iniziare in anticipo; un titolo con sessione esplicita
+    # può anche essere una differita, ma un programma generico non va confuso con
+    # una sessione già terminata da molto tempo.
+    tipo = _tipo(testo)
+    ritardo_massimo = 3 * 3600 if tipo else 15 * 60
     vicine = []
     for s in sessioni:
         inizio = _data(s.get("date_start"))
         if inizio:
             delta = inizio.timestamp() - ts_tv
-            if -15 * 60 <= delta <= 6 * 3600:
+            if -ritardo_massimo <= delta <= 6 * 3600:
                 vicine.append((s, inizio))
     if not vicine:
         return None
-    tipo = _tipo(testo)
     if tipo:
         candidati = [(s, d) for s, d in vicine if _tipo_sessione(s) == tipo]
     else:
