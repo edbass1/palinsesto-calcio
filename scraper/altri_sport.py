@@ -592,10 +592,16 @@ def normalizza_orari_f1(eventi, inizio, fine, programmi_tolti=None, sessioni=Non
             normalizzati.append(e)
             continue
         # Prima scelta: orario RSI per la stessa sessione e lo stesso GP.
+        def tipo_f1(x):
+            testo_x = " ".join(str(x.get(k) or "") for k in
+                               ("titolo", "titolo_src", "titolo_orig", "descrizione"))
+            return f1_orari._tipo(testo_x)
+        tipo_e = tipo_f1(e)
         rsi = next((r for r in rsi_f1 if r is not e
                     and abs(r["ts"] - e["ts"]) <= 18 * 3600
                     and _stesso_gp(r, e)
-                    and (not _sessione_f1(r) or not _sessione_f1(e)
+                    and (not tipo_f1(r) or not tipo_e or tipo_f1(r) == tipo_e)
+                    and (tipo_f1(r) or tipo_e or not _sessione_f1(r) or not _sessione_f1(e)
                          or _sessione_f1(r) == _sessione_f1(e))), None)
         if rsi is not None:
             e["ts"] = rsi["ts"]
