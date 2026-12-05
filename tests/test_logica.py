@@ -1858,9 +1858,13 @@ def test_differite_tv8_in_linea():
         "emittenti": [{"nome": "TV8", "fta": True, "tv8_modalita": "DIFFERITA", "tv8_orario": "21:45"}]
     }
     hf1 = p.genera_html(*p.finestra(ora)[:1], ora, [], [], [], [], [evento_f1_live, evento_f1_replica])
-    assert "(differita=21:45 su TV8 – DTT 8)" in hf1
+    assert "Differita TV8 – DTT 8: 21:45" in hf1
+    assert "(differita=21:45" not in hf1
     assert "Formula 1 - GP Qatar: Qualifying" in hf1, hf1
-    assert hf1.count("(differita=21:45 su TV8 – DTT 8)") >= 1, hf1
+    pos_canali = hf1.index('<ul class="canali"')
+    pos_differita = hf1.index("Differita TV8 – DTT 8: 21:45")
+    assert pos_differita > pos_canali, hf1
+    assert "Orario TV provvisorio" not in hf1
 
     # La pagina contiene una legenda generale Teleboy/VPN: non va controllata globalmente.
     assert p.altri_sport._sessione_moto({"titolo": "MotoGP Grid", "descrizione": "Pregara della MotoGP"}) is None
@@ -1998,6 +2002,9 @@ def test_f1_orari_ufficiali():
         {"sport": "Formula 1", "ts": ts_paddock, "titolo": "Formula 1: Blue Zoom",
          "titolo_src": "Formula 1: Blue Zoom", "titolo_orig": "Formula 1: Blue Zoom",
          "descrizione": "Rubrica e approfondimento sul Gran Premio", "emittenti": [{"nome": "DAZN Portogallo"}]},
+        {"sport": "Formula 1", "ts": ts_paddock, "titolo": "F1 Paddock Pre Gara",
+         "titolo_src": "F1 Paddock Pre Gara", "titolo_orig": "F1 Paddock Pre Gara",
+         "descrizione": "Pre gara su TV8", "emittenti": [{"nome": "TV8", "fta": True}]},
         {"sport": "Formula 1", "ts": int(dt.datetime(2026, 12, 6, 21, 0, tzinfo=p.ROMA).timestamp()),
          "titolo": "Código F1 – Etihad Airways GP d'Abu Dabi",
          "titolo_src": "Código F1 – Etihad Airways GP d'Abu Dabi",
