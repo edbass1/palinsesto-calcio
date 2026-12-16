@@ -47,15 +47,16 @@ class Parser(HTMLParser):
 
     def handle_starttag(self, tag, attrs):
         if tag in ("h3", "h4"):
+            self._salva()
+            self.in_anchor = False
             self.in_heading = True
             self.heading = []
-        elif tag == "a" and self.team and self.module and not self.bench:
+        elif tag == "a" and self.team and self.module and not self.bench and not self.in_heading:
             self.in_anchor = True
             self.anchor_text = []
 
     def handle_endtag(self, tag):
         if tag in ("h3", "h4") and self.in_heading:
-            self._salva()
             name = " ".join(" ".join(self.heading).split())
             k = chiave(name)
             if k in self.squadre:
