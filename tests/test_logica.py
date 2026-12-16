@@ -924,7 +924,9 @@ def test_unione():
     blocco = h2[i:h2.index('<li class="dove"', i + 10) if h2.find('<li class="dove"', i + 10) > 0 else h2.index("</ol></section>", i)]
     assert "sito ufficiale" not in blocco and blocco.count('<div class="metodo">') == 2 and blocco.count('<ol class="passi">') == 2
     assert "🟢 METODO 1 — Guardarli sulla TV di casa" in blocco and "🔵 METODO 2 — Guardarli dal computer, senza VPN, STABILMENTE" in blocco
-    assert blocco.index('href="https://www.primaplay.ro/register"') < blocco.index('href="https://www.orange.ro/accounts/create-user"')
+    assert blocco.index('href="https://www.primaplay.ro/register"') < blocco.index('href="https://tvgo.orange.ro/livetv?genreId=supergenrelive%2C9"')
+    assert "selezionate «Facebook»" in blocco and "numero di cellulare rumeno" in blocco
+    assert "orange.ro/accounts/create-user" not in blocco
     assert "<strong>In breve:</strong> Volete guardarli sulla TV di casa? Metodo 1." in blocco and "rds.live" not in blocco
     assert 'TELEBOY</span>' in h2 and 'id="dv-teleboy"' in h2 and 'href="https://www.teleboy.ch/it/live"' in h2
     assert tb.link("ITV") == "https://tv.teleboy.ch/live(player:live/346)"  # come l'esempio dell'utente
