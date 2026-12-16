@@ -1133,6 +1133,14 @@ def etichette_extra(e):
                  f'{lato(e["ospite"], a.get("ospite"))}')
         t.append('<button type="button" class="tg tg-info" aria-label="Info partita: assenze">ℹ️ info partita'
                  f'<span class="tip tip-info" role="tooltip">{corpo}<span class="tip-f">fonte: {html.escape(e.get("_info_fonte", "FotMob"))}</span></span></button>')
+    f = e.get("_formazioni")
+    if f:
+        payload = {
+            "casa": {"nome": e["casa"], **(f.get("casa") or {})},
+            "ospite": {"nome": e["ospite"], **(f.get("ospite") or {})},
+        }
+        dati_formazioni = html.escape(json.dumps(payload, ensure_ascii=False), quote=True)
+        t.append(f'<button type="button" class="tg tg-formazioni" data-formazioni="{dati_formazioni}" aria-label="Probabili formazioni">⚽ PROBABILI FORMAZIONI</button>')
     if e.get("_big"):
         t.append(f'<button type="button" class="tg tg-big" aria-label="Big match">🔝 Big match<span class="tip" role="tooltip">{esc(e["_big"])}</span></button>')
     if e.get("_salvezza"):
@@ -1983,6 +1991,35 @@ TEMPLATE = """<!doctype html>
     .tip-info .ti-p {{ font-size:.66rem; }}
     .tip-info .ti-m {{ font-size:.57rem; }}
   }}
+  .tg-formazioni {{ border-color:#287c57; color:#8ff0b6; cursor:pointer; }}
+  .pf-overlay {{ position:fixed; inset:0; z-index:1000; display:flex; align-items:center; justify-content:center;
+                 padding:12px; background:rgba(0,0,0,.82); }}
+  .pf-box {{ width:min(980px,100%); max-height:92vh; overflow:auto; background:#090d12; color:#f3f4f6;
+             border:1px solid #46515e; border-radius:14px; box-shadow:0 18px 60px #000; padding:14px; }}
+  .pf-head {{ display:flex; align-items:center; justify-content:space-between; gap:12px; position:sticky; top:-14px;
+              margin:-14px -14px 12px; padding:12px 14px; background:#101720; border-bottom:1px solid #303b48; }}
+  .pf-head h2 {{ margin:0; padding:0; background:none; color:#ffd400; font-size:1rem; }}
+  .pf-close {{ font:inherit; font-size:.72rem; font-weight:800; padding:8px 12px; border-radius:8px;
+               border:1px solid #777; background:#252b33; color:#fff; cursor:pointer; }}
+  .pf-columns {{ display:grid; grid-template-columns:1fr 1fr; gap:12px; }}
+  .pf-team {{ min-width:0; border:1px solid #303b48; border-radius:10px; padding:10px; background:#10151c; }}
+  .pf-team h3 {{ margin:0 0 5px; color:#fff; font-size:.85rem; }}
+  .pf-module {{ color:#ffd400; font-size:.72rem; font-weight:800; margin-bottom:8px; }}
+  .pf-team ol {{ margin:0; padding-left:1.55em; }}
+  .pf-team li {{ padding:3px 2px; font-size:.68rem; border-bottom:1px solid #252c35; }}
+  .pf-pct {{ float:right; color:#8ff0b6; font-weight:800; margin-left:6px; }}
+  .pf-empty {{ color:#aaa; font-size:.68rem; }}
+  @media(max-width:640px) {{
+    .pf-overlay {{ padding:6px; }}
+    .pf-box {{ padding:9px; max-height:94vh; }}
+    .pf-head {{ top:-9px; margin:-9px -9px 8px; padding:9px; }}
+    .pf-columns {{ gap:6px; }}
+    .pf-team {{ padding:6px; }}
+    .pf-team h3 {{ font-size:.66rem; }}
+    .pf-team li {{ font-size:.56rem; padding:2px 0; }}
+    .pf-module, .pf-empty {{ font-size:.58rem; }}
+    .pf-close {{ font-size:.55rem; padding:6px 7px; }}
+  }}
 </style>
 </head>
 <body>
@@ -2394,6 +2431,63 @@ TEMPLATE = """<!doctype html>
     if (t) t.classList.toggle('aperto');
     if (t && t.classList.contains('aperto')) posizionaTip(t);
   }});
+  // popup probabili formazioni Serie A: chiusura dal pulsante, clic esterno o tasto Esc
+  function chiudiProbabili() {{
+    var old = document.querySelector('.pf-overlay');
+    if (old) old.remove();
+  }}
+  function apriProbabili(data) {{
+    chiudiProbabili();
+    var overlay = document.createElement('div');
+    overlay.className = 'pf-overlay';
+    overlay.setAttribute('role', 'presentation');
+    var box = document.createElement('section');
+    box.className = 'pf-box';
+    box.setAttribute('role', 'dialog');
+    box.setAttribute('aria-modal', 'true');
+    box.setAttribute('aria-label', 'Probabili formazioni');
+    var head = document.createElement('div'); head.className = 'pf-head';
+    var titolo = document.createElement('h2'); titolo.textContent = 'PROBABILI FORMAZIONI';
+    var close = document.createElement('button'); close.type = 'button'; close.className = 'pf-close';
+    close.textContent = 'CHIUDI PROBABILI FORMAZIONI'; close.addEventListener('click', chiudiProbabili);
+    head.appendChild(titolo); head.appendChild(close); box.appendChild(head);
+    var columns = document.createElement('div'); columns.className = 'pf-columns';
+    ['casa', 'ospite'].forEach(function (lato) {{
+      var team = data[lato] || {{}};
+      var col = document.createElement('div'); col.className = 'pf-team';
+      var nome = document.createElement('h3'); nome.textContent = team.nome || 'Squadra'; col.appendChild(nome);
+      if (team.modulo) {{
+        var modulo = document.createElement('div'); modulo.className = 'pf-module';
+        modulo.textContent = 'Modulo ' + team.modulo; col.appendChild(modulo);
+      }}
+      if (team.titolari && team.titolari.length) {{
+        var lista = document.createElement('ol');
+        team.titolari.forEach(function (p) {{
+          var li = document.createElement('li'); li.appendChild(document.createTextNode(p.nome || ''));
+          if (p.percentuale !== null && p.percentuale !== undefined) {{
+            var pct = document.createElement('span'); pct.className = 'pf-pct';
+            pct.textContent = p.percentuale + '%'; li.appendChild(pct);
+          }}
+          lista.appendChild(li);
+        }});
+        col.appendChild(lista);
+      }} else {{
+        var vuoto = document.createElement('p'); vuoto.className = 'pf-empty';
+        vuoto.textContent = 'Formazione non disponibile al momento.'; col.appendChild(vuoto);
+      }}
+      columns.appendChild(col);
+    }});
+    box.appendChild(columns); overlay.appendChild(box);
+    overlay.addEventListener('click', function (ev) {{ if (ev.target === overlay) chiudiProbabili(); }});
+    document.body.appendChild(overlay); close.focus();
+  }}
+  document.addEventListener('click', function (ev) {{
+    var b = ev.target.closest && ev.target.closest('.tg-formazioni');
+    if (!b) return;
+    ev.preventDefault();
+    try {{ apriProbabili(JSON.parse(b.dataset.formazioni)); }} catch (e) {{ console.error('Probabili formazioni non leggibili', e); }}
+  }});
+  document.addEventListener('keydown', function (ev) {{ if (ev.key === 'Escape') chiudiProbabili(); }});
   layout();
   // ogni clic su un filtro o comando (nazione, coppe, sezione, scelta, giorno, fisarmonica, X della ricerca) riporta la pagina in cima,
   // così l'elenco filtrato si vede dall'inizio; zoom e digitazione nella ricerca no
