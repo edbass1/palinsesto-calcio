@@ -55,6 +55,7 @@ class Parser(HTMLParser):
 
     def handle_endtag(self, tag):
         if tag in ("h3", "h4") and self.in_heading:
+            self._salva()
             name = " ".join(" ".join(self.heading).split())
             k = chiave(name)
             if k in self.squadre:
