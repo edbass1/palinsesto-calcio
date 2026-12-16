@@ -21,7 +21,7 @@ ALIAS = {
     "ac milan": "milan", "as roma": "roma", "ss lazio": "lazio", "juventus fc": "juventus",
     "udinese calcio": "udinese", "como 1907": "como",
 }
-MODULO = re.compile(r"^\\d(?:-\\d){2,3}$")
+MODULO = re.compile(r"^\d(?:-\d){2,3}$")
 
 
 def chiave(nome):
@@ -90,7 +90,7 @@ class Parser(HTMLParser):
             self.bench = True
             self.last_player = None
             return
-        if self.last_player and re.fullmatch(r"\\d{1,3}%", s):
+        if self.last_player and re.fullmatch(r"\d{1,3}%", s):
             self.last_player["percentuale"] = int(s[:-1])
             return
         if self.module and len(self.players) >= 11:
