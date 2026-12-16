@@ -229,23 +229,17 @@
           "intro": "Questo metodo permette di guardare i canali via web, senza usare alcuna VPN.",
           "passi": [
             {
-              "testo": "Aprite questo link con Google Chrome.",
-              "url": "https://www.orange.ro/accounts/create-user"
+              "testo": "Aprite Orange TV dal computer usando questo link.",
+              "url": "https://tvgo.orange.ro/livetv?genreId=supergenrelive%2C9"
             },
             {
-              "testo": "La pagina è in rumeno, cliccate con il tasto destro e scegliete «Traduci in italiano»."
+              "testo": "Quando viene chiesto come accedere, selezionate «Facebook» ed entrate con il vostro account Facebook."
             },
             {
-              "testo": "Inserite un indirizzo email e scegliete una password."
+              "testo": "Al momento l'accesso tramite email richiede un numero di cellulare rumeno."
             },
             {
-              "testo": "Quando vi verrà chiesto di scegliere tra tre opzioni, selezionate quella che indica che non avete un numero Orange."
-            },
-            {
-              "testo": "Completate la registrazione."
-            },
-            {
-              "testo": "Entrate nella sezione dei canali sportivi e cercate i cinque canali Prima Sport."
+              "testo": "Una volta entrati, aprite la sezione dei canali sportivi e cercate i cinque canali Prima Sport."
             }
           ]
         }
