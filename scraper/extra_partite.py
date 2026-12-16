@@ -9,6 +9,7 @@ import time
 import urllib.request
 import gzip
 from html.parser import HTMLParser
+import probabili_formazioni as probabili_mod
 from pathlib import Path
 
 try:
@@ -370,4 +371,15 @@ def arricchisci(gruppi, giorni, rete=True, log=print, cache_file=CACHE):
         Path(cache_file).write_text(json.dumps(cache), encoding="utf-8")
     except OSError:
         pass
+    # Probabili formazioni: esclusivamente Serie A, dalla stessa fonte delle assenze.
+    serie_a = [e for e in partite if norm_squadra(comp_di.get(id(e), "")) in
+               ("serie a", "serie a italy", "italy serie a")]
+    if serie_a:
+        squadre = sorted({e["casa"] for e in serie_a} | {e["ospite"] for e in serie_a})
+        formazioni = probabili_mod.probabili_fantacalcio(squadre, log=log)
+        for e in serie_a:
+            casa = probabili_mod.trova_squadra(e["casa"], formazioni)
+            ospite = probabili_mod.trova_squadra(e["ospite"], formazioni)
+            if casa or ospite:
+                e["_formazioni"] = {"casa": casa, "ospite": ospite}
     return st
