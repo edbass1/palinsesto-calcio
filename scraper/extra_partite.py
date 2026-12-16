@@ -9,7 +9,10 @@ import time
 import urllib.request
 import gzip
 from html.parser import HTMLParser
-import probabili_formazioni as probabili_mod
+try:
+    import probabili_formazioni as probabili_mod
+except ImportError:  # pragma: no cover
+    from scraper import probabili_formazioni as probabili_mod
 from pathlib import Path
 
 try:
