@@ -1313,7 +1313,7 @@ def test_prima_register():
     assert "orange.ro" not in ppv.lower() and "Orange TV" not in ppv, ppv
     assert 'href="#dv-prima-sport-ppv"' in ppv, ppv
     s = p.sezione_dove(dove, {"prima-sport", "prima-sport-ppv"})
-    assert s.count('<li>Aprite questo link con Google Chrome') == 2 and "In breve:" in s
+    assert s.count('<li>Aprite questo link con Google Chrome') == 1 and s.count('<li>Aprite Orange TV dal computer usando questo link.') == 1 and "In breve:" in s
     nota_ppv = next(v["note"] for v in dove if v["id"] == "prima-sport-ppv")
     assert "Non sono disponibili su Orange TV" in nota_ppv and "solo nell'app PrimaPlay" in nota_ppv
 
