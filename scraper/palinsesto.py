@@ -1917,6 +1917,7 @@ TEMPLATE = """<!doctype html>
   html.desk #barra .cerca input {{ padding-left:38px; font-size:.6rem; min-height:40px; }}
   html.desk #barra .cerca button {{ right:4px; width:32px; height:32px; font-size:.6rem; }}
   .acc {{ border:1px solid #2a2a2a; border-radius:12px; margin:0 0 12px; background:#111; overflow:hidden; }}
+  /* DAZN Spagna resta una sezione compatta, solo nella barra laterale. */
   .acc[data-acc="dazn"] .acc-sez {{ font-size:.54rem; min-height:38px; }}
   .acc[data-acc="dazn"] .acc-sez .n {{ font-size:.43rem; }}
   .acc-h {{ display:flex; align-items:stretch; border-bottom:1px solid #2a2a2a; }}
