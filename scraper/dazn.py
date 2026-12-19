@@ -110,8 +110,8 @@ def gratis(t):
     return not t.get("EntitlementIds") or bool(t.get("IsFreeToView")) or bool(t.get("IsPlayForFree"))
 
 
-def analizza(tiles, paese):
-    """Partite di calcio gratuite (una per EventId)."""
+def analizza(tiles, paese, solo_gratis=True):
+    """Partite di calcio (una per EventId); per impostazione predefinita solo quelle gratuite."""
     viste = {}
     for t in tiles:
         if (t.get("Sport") or {}).get("Id") != CALCIO:
@@ -140,8 +140,8 @@ def analizza(tiles, paese):
                     "gratis": gratis(t), "event_id": t.get("EventId")}
         if t.get("EventId"):
             viste[t["EventId"]] = rec
-    unici = {id(p): p for p in viste.values()}.values()
-    return [p for p in unici if p["gratis"]]
+    unici = list({id(p): p for p in viste.values()}.values())
+    return [p for p in unici if p["gratis"]] if solo_gratis else unici
 
 
 FRESCHEZZA_S = 3 * 3600  # dati/dazn.json vale solo se generato da meno di 3 ore
