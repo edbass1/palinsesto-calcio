@@ -1736,7 +1736,7 @@ TEMPLATE = """<!doctype html>
   nav.filtri button[aria-pressed="true"] {{ background:var(--giallo); color:#000; border-color:var(--giallo); }}
   nav.filtri button:disabled {{ opacity:.35; cursor:default; }}
   [hidden] {{ display:none !important; }}
-  nav.sezioni {{ max-width:1000px; margin:8px auto 0; display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; }}
+  nav.sezioni {{ max-width:1000px; margin:8px auto 0; display:grid; grid-template-columns:1fr 1fr; gap:12px; }}
   nav.sezioni button {{ font:inherit; font-size:1.55rem; font-weight:900; letter-spacing:.02em; min-height:104px; padding:10px 8px;
                border-radius:18px; background:#111; color:#fff; border:4px solid #888; cursor:pointer; line-height:1.1; }}
   nav.sezioni button .ico {{ display:block; font-size:2rem; line-height:1.1; }}
@@ -2067,7 +2067,7 @@ TEMPLATE = """<!doctype html>
       <p class="b-et">Giorno</p><div class="slot" data-slot="giorni-sport"></div>
       <p class="b-et">Filtra</p><div class="b-extra"><button type="button" id="b-sport-t" aria-expanded="false" aria-pressed="false"><span>🏅 Per sport</span> <span class="c">▸</span></button></div>
       <div class="b-naz" id="b-sport" hidden></div></div></section>
-  <section class="acc" data-acc="dazn"><div class="acc-h"><button type="button" class="acc-sez" data-sezione="dazn">🇪🇸 PALINSESTO DAZN SPAGNA <span class="n" id="bn-dazn"></span><span class="sottotitolo"> (per chi è abbonato)</span></button><button type="button" class="acc-t" aria-expanded="true" aria-label="Apri o chiudi PALINSESTO DAZN SPAGNA"><span>▾</span></button></div>
+  <section class="acc" data-acc="dazn"><span id="n-dazn" hidden>{n_dazn}</span><div class="acc-h"><button type="button" class="acc-sez" data-sezione="dazn">🇪🇸 PALINSESTO DAZN SPAGNA <span class="n" id="bn-dazn"></span><span class="sottotitolo"> (per chi è abbonato)</span></button><button type="button" class="acc-t" aria-expanded="true" aria-label="Apri o chiudi PALINSESTO DAZN SPAGNA"><span>▾</span></button></div>
     <div class="acc-b"><p class="b-et">Giorno</p><div class="slot" data-slot="giorni-dazn"></div><p class="nota">Eventi gratuiti e a pagamento, solo calcio.</p></div></section>
 </aside>
 <header>
@@ -2078,7 +2078,6 @@ TEMPLATE = """<!doctype html>
 <nav class="sezioni" aria-label="Sezione">
   <button type="button" data-sezione="calcio" aria-pressed="true"><span class="ico" aria-hidden="true">⚽</span> CALCIO <span class="n" id="n-partite">{n}</span></button>
   <button type="button" data-sezione="sport" aria-pressed="false"><span class="ico" aria-hidden="true">🏁</span> ALTRI SPORT <span class="n" id="n-eventi">{n_altri}</span></button>
-  <button type="button" data-sezione="dazn" aria-pressed="false"><span class="ico" aria-hidden="true">🇪🇸</span> DAZN SPAGNA <span class="n" id="n-dazn">{n_dazn}</span></button>
 </nav>
 <section class="pannello" data-sez="calcio" aria-label="Opzioni calcio">
   <p class="et">Scegli cosa vuoi vedere:</p>
