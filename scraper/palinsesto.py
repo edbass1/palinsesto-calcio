@@ -2069,7 +2069,7 @@ TEMPLATE = """<!doctype html>
       <p class="b-et">Filtra</p><div class="b-extra"><button type="button" id="b-sport-t" aria-expanded="false" aria-pressed="false"><span>🏅 Per sport</span> <span class="c">▸</span></button></div>
       <div class="b-naz" id="b-sport" hidden></div></div></section>
   <section class="acc" data-acc="dazn"><span id="n-dazn" hidden>{n_dazn}</span><div class="acc-h"><button type="button" class="acc-sez" data-sezione="dazn">🇪🇸 PALINSESTO DAZN SPAGNA <span class="n" id="bn-dazn"></span><span class="sottotitolo"> (per chi è abbonato)</span></button><button type="button" class="acc-t" aria-expanded="true" aria-label="Apri o chiudi PALINSESTO DAZN SPAGNA"><span>▾</span></button></div>
-    <div class="acc-b"><p class="b-et">Giorno</p><div class="slot" data-slot="giorni-dazn"></div><p class="nota">Eventi gratuiti e a pagamento, solo calcio.</p></div></section>
+    <div class="acc-b"><p class="b-et">Giorno</p><div class="slot" data-slot="giorni-dazn"></div></div></section>
 </aside>
 <header>
   <h1>SPORT GRATIS E LEGALE IN TV <span class="h1p">{periodo}</span></h1>
