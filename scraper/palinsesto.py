@@ -1150,7 +1150,7 @@ def etichette_extra(e):
     return f'<span class="tags">{"".join(t)}</span>' if t else ""
 
 
-def genera_html(primo, ora, gruppi, falliti, senza, dove=None, altri=None, categorie=None):
+def genera_html(primo, ora, gruppi, falliti, senza, dove=None, altri=None, categorie=None, dazn_spagna=None, errore_dazn_spagna=None):
     VPN_MANCANTI[:] = []
     esc = html.escape
     unifica_canali(gruppi, altri, dove)
@@ -1209,6 +1209,8 @@ def genera_html(primo, ora, gruppi, falliti, senza, dove=None, altri=None, categ
     for v in dove:
         v.pop("_canali_pagina", None)
     n_partite = sum(len(g["partite"]) for g in gruppi)
+    dazn_spagna = sorted(dazn_spagna or [], key=lambda e: (e["ts"], e.get("comp", ""), e["casa"], e["ospite"]))
+    giorni_d = {dt.datetime.fromtimestamp(e["ts"], ROMA).date() for e in dazn_spagna}
 
     sezioni, usati, usati_c, usati_s = [], set(), set(), set()
 
@@ -1333,7 +1335,32 @@ def genera_html(primo, ora, gruppi, falliti, senza, dove=None, altri=None, categ
             + ('' if d in pieni else ' disabled title="Niente in programma (o già finito)"')
             + f'><span>{GIORNI[d.weekday()]}</span> <span>{d.day}</span></button>'
             for d in giorni)
-    bottoni, bottoni_s = bottoni_giorni(giorni_c), bottoni_giorni(giorni_s)
+    bottoni, bottoni_s, bottoni_d = bottoni_giorni(giorni_c), bottoni_giorni(giorni_s), bottoni_giorni(giorni_d)
+    sez_dazn = []
+    for d in giorni:
+        eventi_d = [e for e in dazn_spagna if dt.datetime.fromtimestamp(e["ts"], ROMA).date() == d]
+        if eventi_d:
+            righe = []
+            for e in eventi_d:
+                q = dt.datetime.fromtimestamp(e["ts"], ROMA)
+                stato = "GRATIS" if e.get("gratis") else "A PAGAMENTO"
+                classe = "fta" if e.get("gratis") else ""
+                righe.append(
+                    f'<li class="partita" data-ts="{e["ts"]}" data-giorno="{q:%Y-%m-%d}" data-cat="">'
+                    f'<div class="quando"><span class="giorno">{GIORNI[q.weekday()]} {q:%d/%m}</span>'
+                    f'<span class="ora">{q:%H:%M}</span><span class="stato" aria-live="polite"></span></div>'
+                    f'<div class="squadre"><span class="comp-tag">{esc(e.get("comp") or "CALCIO").upper()}</span>'
+                    f'<span class="sq">{esc(e["casa"])} <span class="vs">–</span> {esc(e["ospite"])}</span></div>'
+                    f'<ul class="canali"><li class="{classe}">DAZN SPAGNA · {stato}</li></ul></li>'
+                )
+            sez_dazn.append(
+                f'<section class="giorno-sez" data-giorno="{d:%Y-%m-%d}">'
+                f'<h2 class="giorno-h">{GIORNI_LUNGHI[d.weekday()].upper()} {d.day} {MESI[d.month - 1].upper()}</h2>'
+                f'<ol class="partite">{"".join(righe)}</ol></section>'
+            )
+    if not sez_dazn:
+        sez_dazn.append('<p class="vuoto">Nessun evento di calcio DAZN Spagna in programma in questi giorni.</p>')
+    avviso_dazn_spagna = f'<p class="nota">{esc(errore_dazn_spagna)}</p>' if errore_dazn_spagna else ""
 
     cc = (categorie if categorie is not None else carica_categorie())
     tit = lambda g, k, d: esc(((cc.get(g) or {}).get(k) or {}).get("titolo") or d)
@@ -1350,6 +1377,7 @@ def genera_html(primo, ora, gruppi, falliti, senza, dove=None, altri=None, categ
         periodo=esc(periodo(primo)), aggiornato=esc(aggiornato), n=n_partite,
         bottoni=bottoni, sezioni="\n".join(sezioni), orario="\n".join(orario), avvisi=avvisi, note=note,
         altri="\n".join(sez_altri), n_altri=len(altri),
+        bottoni_d=bottoni_d, dazn_spagna="\n".join(sez_dazn), n_dazn=len(dazn_spagna), avviso_dazn_spagna=avviso_dazn_spagna,
         dove=sezione_dove(dove, usati, sez_dove), durata=DURATA_PARTITA_S,
         vuoto_nascosto=' hidden' if gruppi else '')
 
@@ -1708,7 +1736,7 @@ TEMPLATE = """<!doctype html>
   nav.filtri button[aria-pressed="true"] {{ background:var(--giallo); color:#000; border-color:var(--giallo); }}
   nav.filtri button:disabled {{ opacity:.35; cursor:default; }}
   [hidden] {{ display:none !important; }}
-  nav.sezioni {{ max-width:1000px; margin:8px auto 0; display:grid; grid-template-columns:1fr 1fr; gap:12px; }}
+  nav.sezioni {{ max-width:1000px; margin:8px auto 0; display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; }}
   nav.sezioni button {{ font:inherit; font-size:1.55rem; font-weight:900; letter-spacing:.02em; min-height:104px; padding:10px 8px;
                border-radius:18px; background:#111; color:#fff; border:4px solid #888; cursor:pointer; line-height:1.1; }}
   nav.sezioni button .ico {{ display:block; font-size:2rem; line-height:1.1; }}
@@ -1889,6 +1917,8 @@ TEMPLATE = """<!doctype html>
   html.desk #barra .cerca input {{ padding-left:38px; font-size:.6rem; min-height:40px; }}
   html.desk #barra .cerca button {{ right:4px; width:32px; height:32px; font-size:.6rem; }}
   .acc {{ border:1px solid #2a2a2a; border-radius:12px; margin:0 0 12px; background:#111; overflow:hidden; }}
+  .acc[data-acc="dazn"] .acc-sez {{ font-size:.54rem; min-height:38px; }}
+  .acc[data-acc="dazn"] .acc-sez .n {{ font-size:.43rem; }}
   .acc-h {{ display:flex; align-items:stretch; border-bottom:1px solid #2a2a2a; }}
   .acc.chiuso .acc-h {{ border-bottom:0; }}
   .acc-sez {{ flex:1; font:inherit; font-size:.62rem; font-weight:900; letter-spacing:.05em; text-align:left; color:var(--giallo); background:none;
@@ -2037,6 +2067,8 @@ TEMPLATE = """<!doctype html>
       <p class="b-et">Giorno</p><div class="slot" data-slot="giorni-sport"></div>
       <p class="b-et">Filtra</p><div class="b-extra"><button type="button" id="b-sport-t" aria-expanded="false" aria-pressed="false"><span>🏅 Per sport</span> <span class="c">▸</span></button></div>
       <div class="b-naz" id="b-sport" hidden></div></div></section>
+  <section class="acc" data-acc="dazn"><div class="acc-h"><button type="button" class="acc-sez" data-sezione="dazn">🇪🇸 PALINSESTO DAZN SPAGNA <span class="n" id="bn-dazn"></span><span class="sottotitolo"> (per chi è abbonato)</span></button><button type="button" class="acc-t" aria-expanded="true" aria-label="Apri o chiudi PALINSESTO DAZN SPAGNA"><span>▾</span></button></div>
+    <div class="acc-b"><p class="b-et">Giorno</p><div class="slot" data-slot="giorni-dazn"></div><p class="nota">Eventi gratuiti e a pagamento, solo calcio.</p></div></section>
 </aside>
 <header>
   <h1>SPORT GRATIS E LEGALE IN TV <span class="h1p">{periodo}</span></h1>
@@ -2046,6 +2078,7 @@ TEMPLATE = """<!doctype html>
 <nav class="sezioni" aria-label="Sezione">
   <button type="button" data-sezione="calcio" aria-pressed="true"><span class="ico" aria-hidden="true">⚽</span> CALCIO <span class="n" id="n-partite">{n}</span></button>
   <button type="button" data-sezione="sport" aria-pressed="false"><span class="ico" aria-hidden="true">🏁</span> ALTRI SPORT <span class="n" id="n-eventi">{n_altri}</span></button>
+  <button type="button" data-sezione="dazn" aria-pressed="false"><span class="ico" aria-hidden="true">🇪🇸</span> DAZN SPAGNA <span class="n" id="n-dazn">{n_dazn}</span></button>
 </nav>
 <section class="pannello" data-sez="calcio" aria-label="Opzioni calcio">
   <p class="et">Scegli cosa vuoi vedere:</p>
@@ -2057,6 +2090,7 @@ TEMPLATE = """<!doctype html>
 </section>
 <nav class="filtri" data-sez="calcio" aria-label="Calcio: filtra per giorno">{bottoni}</nav>
 <nav class="filtri" data-sez="sport" aria-label="Altri sport: filtra per giorno" hidden>{bottoni_s}</nav>
+<nav class="filtri" data-sez="dazn" aria-label="DAZN Spagna: filtra per giorno" hidden>{bottoni_d}</nav>
 <div class="cerca" role="search"><input id="cerca" type="search" autocomplete="off" spellcheck="false" enterkeyhint="search"
   placeholder="🔍 Cerca squadra, sport, competizione, canale…" aria-label="Cerca squadra, sport, competizione o canale"><button type="button" id="cerca-x" aria-label="Cancella la ricerca" title="Cancella" hidden>✕</button></div>
 <p id="nessun-risultato" class="nessun-risultato" role="status" hidden>Nessun risultato per «<span></span>»</p>
@@ -2075,6 +2109,10 @@ TEMPLATE = """<!doctype html>
 </div>
 <div id="vista-sport-orario" class="vista" data-sez="sport" hidden>
 {altri}
+</div>
+<div id="vista-dazn-spagna" class="vista" data-sez="dazn" hidden>
+{avviso_dazn_spagna}
+{dazn_spagna}
 </div>
 <p class="vuoto" id="vuoto-scelta" hidden>Nessun evento per questa scelta nei giorni selezionati. Tocca <strong>TUTTO</strong> per vedere tutto.</p>
 <p class="vuoto" id="vuoto"{vuoto_nascosto}>Nessuna partita in programma in questi giorni.</p>
@@ -2096,12 +2134,12 @@ TEMPLATE = """<!doctype html>
   function salva(k, v) {{ try {{ localStorage.setItem(k, v); }} catch (e) {{}} }}
   // stato: sezione (calcio/sport), vista di ogni sezione, scelta (TUTTO/ELITE/ITALIA), giorno
   var S = {{ sezione: 'calcio', vista: {{ calcio: 'campionato', sport: 'tipo' }}, cat: {{ calcio: 'tutto', altri: 'tutto' }},
-            giorno: {{ calcio: 'tutti', sport: 'tutti' }} }};
+            giorno: {{ calcio: 'tutti', sport: 'tutti', dazn: 'tutti' }} }};
   var q = location.search;
-  var m = /[?&]sezione=(calcio|sport)/.exec(q), mv = /[?&]vista=(orario|campionato|altri)/.exec(q);
+  var m = /[?&]sezione=(calcio|sport|dazn)/.exec(q), mv = /[?&]vista=(orario|campionato|altri)/.exec(q);
   var vecchia = leggi('vista');  // versioni precedenti: vista = campionato / orario / altri
   S.sezione = m ? m[1] : (mv && mv[1] === 'altri') ? 'sport' : (leggi('sezione') || (vecchia === 'altri' ? 'sport' : 'calcio'));
-  if (S.sezione !== 'sport') S.sezione = 'calcio';
+  if (S.sezione !== 'sport' && S.sezione !== 'dazn') S.sezione = 'calcio';
   // ordinamento: casella "Ordine cronologico" (localStorage); preferenze vecchie dei pulsanti vista cancellate
   try {{ localStorage.removeItem('vista-calcio'); localStorage.removeItem('vista-sport'); localStorage.removeItem('vista'); }} catch (e) {{}}
   var crono = document.getElementById('crono');
@@ -2142,10 +2180,11 @@ TEMPLATE = """<!doctype html>
   function sezDi(el) {{ return el.closest('[data-sez]').dataset.sez; }}
   function gruppo(sez) {{ return sez === 'sport' ? 'altri' : 'calcio'; }}
   function catOk(p) {{
+    if (sezDi(p) === 'dazn') return true;
     var c = S.cat[gruppo(sezDi(p))];
     return c === 'tutto' || (' ' + (p.dataset.cat || '') + ' ').indexOf(' ' + c + ' ') >= 0;
   }}
-  function idVista(sez) {{ return sez === 'sport' ? 'vista-sport-' + S.vista.sport : 'vista-' + S.vista.calcio; }}
+  function idVista(sez) {{ return sez === 'dazn' ? 'vista-dazn-spagna' : sez === 'sport' ? 'vista-sport-' + S.vista.sport : 'vista-' + S.vista.calcio; }}
   function premi(lista, f) {{ lista.forEach(function (b) {{ b.setAttribute('aria-pressed', f(b) ? 'true' : 'false'); }}); }}
   function aggiorna() {{
     var sez = S.sezione, vis = idVista(sez);
@@ -2158,7 +2197,7 @@ TEMPLATE = """<!doctype html>
       premi(tutti('button', d), function (b) {{ return b.dataset.vista === S.vista[d.dataset.sez]; }});
     }});
     premi(tutti('.scelta-b button'), function (b) {{ return S.cat[b.dataset.gruppo] === b.dataset.cat; }});
-    ['calcio', 'sport'].forEach(function (z) {{
+    ['calcio', 'sport', 'dazn'].forEach(function (z) {{
       // giorni con ancora qualcosa (con la scelta attiva); se il giorno scelto si è svuotato si torna a "Tutti"
       var restano = {{}};
       tutti('#' + idVista(z) + ' li.partita').forEach(function (p) {{ if (catOk(p)) restano[p.dataset.giorno] = true; }});
@@ -2236,6 +2275,7 @@ TEMPLATE = """<!doctype html>
     var conta = function (sel) {{ return tutti(sel).filter(catOk).length; }};
     document.getElementById('n-partite').textContent = conta('#vista-campionato li.partita');
     document.getElementById('n-eventi').textContent = conta('#vista-sport-orario li.partita');
+    document.getElementById('n-dazn').textContent = conta('#vista-dazn-spagna li.partita');
     var qui = tutti('#' + vis + ' li.partita');
     var vuoto = document.getElementById('vuoto');
     if (vuoto) vuoto.hidden = !(sez === 'calcio' && !tutti('#vista-campionato li.partita').length);
@@ -2257,6 +2297,8 @@ TEMPLATE = """<!doctype html>
     var c1 = document.getElementById('bn-calcio'), c2 = document.getElementById('bn-sport');
     if (c1) c1.textContent = document.getElementById('n-partite').textContent + ' in programma';
     if (c2) c2.textContent = document.getElementById('n-eventi').textContent + ' in programma';
+    var c3 = document.getElementById('bn-dazn');
+    if (c3) c3.textContent = document.getElementById('n-dazn').textContent + ' eventi';
   }}
   tutti('nav.sezioni button').forEach(function (b) {{ b.addEventListener('click', function () {{
     S.sezione = b.dataset.sezione; salva('sezione', S.sezione); aggiorna();
@@ -2299,7 +2341,7 @@ TEMPLATE = """<!doctype html>
   // ---- desktop: barra laterale (gli stessi comandi vengono spostati; su telefono restano dove sono) ----
   var SPOSTA = [['.cerca', 'b-cerca'], ['.scelta-b[data-gruppo="calcio"]', 'scelta-calcio'], ['.scelta-b[data-gruppo="altri"]', 'scelta-altri'],
                ['nav.filtri[data-sez="calcio"]', 'giorni-calcio'], ['nav.filtri[data-sez="sport"]', 'giorni-sport'],
-               ];
+               ['nav.filtri[data-sez="dazn"]', 'giorni-dazn']];
   var segni = SPOSTA.map(function (x) {{
     var el = document.querySelector(x[0]); var seg = document.createComment('posto');
     if (el) el.parentNode.insertBefore(seg, el);
@@ -2575,7 +2617,20 @@ def main():
             shutil.copy2(f, out / f.name)
         elif f.is_dir():  # es. static/flags (bandiere SVG locali, flag-icons MIT)
             shutil.copytree(f, out / f.name, dirs_exist_ok=True)
-    (out / "index.html").write_text(genera_html(primo, dt.datetime.now(ROMA), gruppi, falliti, senza, dove, st.get("altri_sport")), encoding="utf-8")
+    dazn_spagna, errore_dazn_spagna = [], None
+    try:
+        tiles_es, err_es = dazn.scarica_tutto("es", primo, GIORNI_FINESTRA)
+        if err_es or tiles_es is None:
+            errore_dazn_spagna = "Palinsesto DAZN Spagna temporaneamente non disponibile."
+        else:
+            dazn_spagna = [e for e in dazn.analizza(tiles_es, "es", solo_gratis=False)
+                           if inizio.timestamp() <= e["ts"] < fine.timestamp()]
+    except Exception as exc:
+        errore_dazn_spagna = "Palinsesto DAZN Spagna temporaneamente non disponibile."
+        print(f"DAZN Spagna: {type(exc).__name__}: {exc}", file=sys.stderr)
+    (out / "index.html").write_text(genera_html(primo, dt.datetime.now(ROMA), gruppi, falliti, senza, dove,
+                                                st.get("altri_sport"), dazn_spagna=dazn_spagna,
+                                                errore_dazn_spagna=errore_dazn_spagna), encoding="utf-8")
     if a.json:
         dati = [{"competizione": g["nome"], "partite": [
             {"quando": e["quando"].isoformat(), "partita": f'{e["casa"]} - {e["ospite"]}'.rstrip(" -"),
