@@ -1917,9 +1917,15 @@ TEMPLATE = """<!doctype html>
   html.desk #barra .cerca input {{ padding-left:38px; font-size:.6rem; min-height:40px; }}
   html.desk #barra .cerca button {{ right:4px; width:32px; height:32px; font-size:.6rem; }}
   .acc {{ border:1px solid #2a2a2a; border-radius:12px; margin:0 0 12px; background:#111; overflow:hidden; }}
-  /* DAZN Spagna resta una sezione compatta, solo nella barra laterale. */
-  .acc[data-acc="dazn"] .acc-sez {{ font-size:.54rem; min-height:38px; }}
-  .acc[data-acc="dazn"] .acc-sez .n {{ font-size:.43rem; }}
+  /* DAZN Spagna: sezione più piccola e staccata, in fondo alla barra laterale. */
+  #barra .acc[data-acc="dazn"] {{ width:90%; margin:28px 0 12px auto; }}
+  #barra .acc[data-acc="dazn"] .acc-sez {{ font-size:.46rem; min-height:34px; padding:7px 8px; letter-spacing:.025em; }}
+  #barra .acc[data-acc="dazn"] .acc-sez .n {{ font-size:.40rem; }}
+  #barra .acc[data-acc="dazn"] .sottotitolo {{ font-size:.43rem; font-weight:500; letter-spacing:0; }}
+  #barra .acc[data-acc="dazn"] .acc-t {{ width:32px; font-size:.58rem; }}
+  #barra .acc[data-acc="dazn"] .acc-b {{ padding:5px 7px 8px; }}
+  #barra .acc[data-acc="dazn"] .b-et {{ font-size:.42rem; margin:6px 0 4px; }}
+  #barra .acc[data-acc="dazn"] nav.filtri button {{ font-size:.43rem; min-height:29px; padding:2px; }}
   .acc-h {{ display:flex; align-items:stretch; border-bottom:1px solid #2a2a2a; }}
   .acc.chiuso .acc-h {{ border-bottom:0; }}
   .acc-sez {{ flex:1; font:inherit; font-size:.62rem; font-weight:900; letter-spacing:.05em; text-align:left; color:var(--giallo); background:none;
