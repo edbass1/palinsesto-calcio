@@ -272,7 +272,7 @@ def test_dove():
     assert '<a href="#dv-prima-sport"' in h and '<a href="#dv-rsi"' in h and "Persiana Sports 2</li>" in h
     assert 'id="dv-golazo"' in h and 'id="dv-dazn"' in h and 'id="dv-rsi"' in h  # utente sempre, ricerca se usata
     assert 'id="dv-zdf"' not in h and 'target="_blank" rel="noopener noreferrer"' in h
-    assert "SPORT GRATIS E LEGALE IN TV · Sab 10 – Mar 13 ottobre" in h and h.count("data-filtro=") == 10 and "eekend" not in h
+    assert "SPORT GRATIS E LEGALE IN TV · Sab 10 – Mar 13 ottobre" in h and h.count("data-filtro=") == 11 and "eekend" not in h
 
 
 def test_ordine_tutto():
