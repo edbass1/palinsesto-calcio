@@ -2045,15 +2045,20 @@ TEMPLATE = """<!doctype html>
   .pf-team ol {{ margin:0; padding-left:1.55em; }}
   .pf-team li {{ padding:3px 2px; font-size:.68rem; border-bottom:1px solid #252c35; }}
   .pf-pct {{ float:right; color:#8ff0b6; font-weight:800; margin-left:6px; }}
-  .feedback {{ max-width:1000px; margin:8px auto 14px; font-size:.72rem; }}
-  .feedback details {{ border:1px solid #343434; border-radius:10px; background:#101010; }}
-  .feedback summary {{ padding:9px 12px; color:var(--giallo); font-weight:800; cursor:pointer; }}
-  .feedback form {{ display:grid; gap:9px; padding:0 12px 12px; }}
-  .feedback label {{ display:grid; gap:4px; color:#ddd; font-size:.68rem; }}
-  .feedback input, .feedback textarea {{ width:100%; min-width:0; padding:9px 10px; border:1px solid #555; border-radius:7px; background:#080808; color:#fff; font:inherit; }}
-  .feedback textarea {{ min-height:90px; resize:vertical; }}
-  .feedback button {{ justify-self:start; padding:8px 14px; border:1px solid var(--giallo); border-radius:7px; background:var(--giallo); color:#000; font:inherit; font-weight:800; cursor:pointer; }}
+  header {{ position:relative; }}
+  .feedback {{ position:absolute; top:10px; right:0; width:min(280px, 38%); z-index:8; font-size:.68rem; }}
+  .feedback details {{ border:1px solid #343434; border-radius:8px; background:#101010; box-shadow:0 2px 10px #0008; }}
+  .feedback summary {{ padding:7px 10px; color:var(--giallo); font-weight:800; cursor:pointer; text-align:center; }}
+  .feedback form {{ display:grid; gap:8px; padding:0 10px 10px; }}
+  .feedback label {{ display:grid; gap:4px; color:#ddd; font-size:.65rem; }}
+  .feedback input, .feedback textarea {{ width:100%; min-width:0; box-sizing:border-box; padding:8px; border:1px solid #555; border-radius:7px; background:#080808; color:#fff; font:inherit; }}
+  .feedback textarea {{ min-height:75px; resize:vertical; }}
+  .feedback button {{ justify-self:start; padding:7px 12px; border:1px solid var(--giallo); border-radius:7px; background:var(--giallo); color:#000; font:inherit; font-weight:800; cursor:pointer; }}
   .feedback .hp {{ position:absolute; left:-10000px; width:1px; height:1px; overflow:hidden; }}
+  @media(max-width:640px) {{
+    .feedback {{ position:static; width:auto; margin:8px 0 0 auto; max-width:280px; }}
+    .feedback summary {{ padding:6px 8px; }}
+  }}
   .pf-empty {{ color:#aaa; font-size:.68rem; }}
   @media(max-width:640px) {{
     .pf-overlay {{ padding:6px; }}
@@ -2090,7 +2095,6 @@ TEMPLATE = """<!doctype html>
   <h1>SPORT GRATIS E LEGALE IN TV <span class="h1p">{periodo}</span></h1>
   <p class="sottotitolo">Match gentilmente offerti da pay TV e canali pubblici</p>
   <p class="agg">Aggiornato {aggiornato} · orari italiani</p>
-</header>
 <section class="feedback" aria-label="Richieste e suggerimenti">
   <details>
     <summary>💬 Invia una richiesta o un suggerimento</summary>
@@ -2112,6 +2116,7 @@ TEMPLATE = """<!doctype html>
     </form>
   </details>
 </section>
+</header>
 <nav class="sezioni" aria-label="Sezione">
   <button type="button" data-sezione="calcio" aria-pressed="true"><span class="ico" aria-hidden="true">⚽</span> CALCIO <span class="n" id="n-partite">{n}</span></button>
   <button type="button" data-sezione="sport" aria-pressed="false"><span class="ico" aria-hidden="true">🏁</span> ALTRI SPORT <span class="n" id="n-eventi">{n_altri}</span></button>
