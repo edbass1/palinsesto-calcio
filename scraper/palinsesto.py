@@ -2045,6 +2045,15 @@ TEMPLATE = """<!doctype html>
   .pf-team ol {{ margin:0; padding-left:1.55em; }}
   .pf-team li {{ padding:3px 2px; font-size:.68rem; border-bottom:1px solid #252c35; }}
   .pf-pct {{ float:right; color:#8ff0b6; font-weight:800; margin-left:6px; }}
+  .feedback {{ max-width:1000px; margin:8px auto 14px; font-size:.72rem; }}
+  .feedback details {{ border:1px solid #343434; border-radius:10px; background:#101010; }}
+  .feedback summary {{ padding:9px 12px; color:var(--giallo); font-weight:800; cursor:pointer; }}
+  .feedback form {{ display:grid; gap:9px; padding:0 12px 12px; }}
+  .feedback label {{ display:grid; gap:4px; color:#ddd; font-size:.68rem; }}
+  .feedback input, .feedback textarea {{ width:100%; min-width:0; padding:9px 10px; border:1px solid #555; border-radius:7px; background:#080808; color:#fff; font:inherit; }}
+  .feedback textarea {{ min-height:90px; resize:vertical; }}
+  .feedback button {{ justify-self:start; padding:8px 14px; border:1px solid var(--giallo); border-radius:7px; background:var(--giallo); color:#000; font:inherit; font-weight:800; cursor:pointer; }}
+  .feedback .hp {{ position:absolute; left:-10000px; width:1px; height:1px; overflow:hidden; }}
   .pf-empty {{ color:#aaa; font-size:.68rem; }}
   @media(max-width:640px) {{
     .pf-overlay {{ padding:6px; }}
@@ -2082,6 +2091,27 @@ TEMPLATE = """<!doctype html>
   <p class="sottotitolo">Match gentilmente offerti da pay TV e canali pubblici</p>
   <p class="agg">Aggiornato {aggiornato} · orari italiani</p>
 </header>
+<section class="feedback" aria-label="Richieste e suggerimenti">
+  <details>
+    <summary>💬 Invia una richiesta o un suggerimento</summary>
+    <form action="https://formspree.io/f/xvkrwgyj" method="POST" accept-charset="UTF-8">
+      <input type="hidden" name="_subject" value="Messaggio dal sito Palinsesto Calcio">
+      <label>Nome (facoltativo)
+        <input type="text" name="nome" autocomplete="name" maxlength="80">
+      </label>
+      <label>Email (facoltativa, se desideri una risposta)
+        <input type="email" name="_replyto" autocomplete="email" maxlength="120">
+      </label>
+      <label>Messaggio
+        <textarea name="message" required maxlength="4000" placeholder="Scrivi qui la tua richiesta o il tuo suggerimento…"></textarea>
+      </label>
+      <label class="hp" aria-hidden="true">Non compilare
+        <input type="text" name="_gotcha" tabindex="-1" autocomplete="off">
+      </label>
+      <button type="submit">Invia messaggio</button>
+    </form>
+  </details>
+</section>
 <nav class="sezioni" aria-label="Sezione">
   <button type="button" data-sezione="calcio" aria-pressed="true"><span class="ico" aria-hidden="true">⚽</span> CALCIO <span class="n" id="n-partite">{n}</span></button>
   <button type="button" data-sezione="sport" aria-pressed="false"><span class="ico" aria-hidden="true">🏁</span> ALTRI SPORT <span class="n" id="n-eventi">{n_altri}</span></button>
