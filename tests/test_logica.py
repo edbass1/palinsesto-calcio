@@ -1092,7 +1092,24 @@ def test_euroleague_tv():
     return ev
 
 
+def test_calcio_africano_solo_coppa_d_africa():
+    """La Coppa d'Africa resta; campionati e altre competizioni africane no."""
+    afcon = {"competizione": "COPPA D'AFRICA", "comp_orig": "/international/africa-cup-of-nations/",
+             "casa": "Egitto", "ospite": "Marocco"}
+    afcon_inglese = {"competizione": "AFRICAN CUP OF NATIONS", "casa": "Nigeria", "ospite": "Ghana"}
+    campionato_egiziano = {"competizione": "PREMIER LEAGUE (Egitto)",
+                           "comp_orig": "/egypt/premier-league/", "casa": "Al Ahly", "ospite": "Zamalek"}
+    altra_coppa_caf = {"competizione": "CAF CHAMPIONS LEAGUE", "casa": "Al Ahly", "ospite": "Esperance"}
+    nazionale_africana = {"competizione": "AMICHEVOLE", "casa": "Egitto", "ospite": "Brasile"}
+    assert not p.e_competizione_africana(afcon)
+    assert not p.e_competizione_africana(afcon_inglese)
+    assert p.e_competizione_africana(campionato_egiziano)
+    assert p.e_competizione_africana(altra_coppa_caf)
+    assert p.e_competizione_africana(nazionale_africana)
+
+
 if __name__ == "__main__":
+    test_calcio_africano_solo_coppa_d_africa(); print("calcio africano: resta solo la Coppa d'Africa – OK")
     test_finestra(); print("finestra: OK")
     print("LiveSoccerTV 9/10/2026:", test_fixture(), "partite – OK")
     test_fta(); print("LiveOnSat canali in chiaro: OK")
@@ -2032,18 +2049,3 @@ def test_f1_orari_ufficiali():
 
 
 test_f1_orari_ufficiali()
-
-def test_calcio_africano_solo_coppa_d_africa():
-    """La Coppa d'Africa resta; campionati e altre competizioni africane no."""
-    afcon = {"competizione": "COPPA D'AFRICA", "comp_orig": "/international/africa-cup-of-nations/",
-             "casa": "Egitto", "ospite": "Marocco"}
-    afcon_inglese = {"competizione": "AFRICAN CUP OF NATIONS", "casa": "Nigeria", "ospite": "Ghana"}
-    campionato_egiziano = {"competizione": "PREMIER LEAGUE (Egitto)",
-                           "comp_orig": "/egypt/premier-league/", "casa": "Al Ahly", "ospite": "Zamalek"}
-    altra_coppa_caf = {"competizione": "CAF CHAMPIONS LEAGUE", "casa": "Al Ahly", "ospite": "Esperance"}
-    nazionale_africana = {"competizione": "AMICHEVOLE", "casa": "Egitto", "ospite": "Brasile"}
-    assert not p.e_competizione_africana(afcon)
-    assert not p.e_competizione_africana(afcon_inglese)
-    assert p.e_competizione_africana(campionato_egiziano)
-    assert p.e_competizione_africana(altra_coppa_caf)
-    assert p.e_competizione_africana(nazionale_africana)
