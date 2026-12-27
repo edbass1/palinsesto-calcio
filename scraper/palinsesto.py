@@ -363,8 +363,8 @@ def e_premier_azerbaigian(testo):
 # La Coppa d'Africa (AFCON) resta; tutte le altre competizioni africane sono escluse.
 # Riconosce le denominazioni più comuni usate dalle fonti per la Coppa delle Nazioni Africane.
 RX_COPPA_D_AFRICA = re.compile(
-    r"(?:\\bafcon\\b|\\bafrica cup of nations\\b|\\bafrican cup of nations\\b|"
-    r"\\bcoppa d['’]africa\\b|\\bcoppa delle nazioni africane\\b)",
+    r"(?:\bafcon\b|\bafrica cup of nations\b|\bafrican cup of nations\b|"
+    r"\bcoppa d['’]africa\b|\bcoppa delle nazioni africane\b)",
     re.I,
 )
 
