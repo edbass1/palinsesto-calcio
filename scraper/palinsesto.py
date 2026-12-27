@@ -363,7 +363,7 @@ def e_premier_azerbaigian(testo):
 # La Coppa d'Africa (AFCON) resta; tutte le altre competizioni africane sono escluse.
 # Riconosce le denominazioni più comuni usate dalle fonti per la Coppa delle Nazioni Africane.
 RX_COPPA_D_AFRICA = re.compile(
-    r"(?:\bafcon\b|\bafrica cup of nations\b|\bafrican cup of nations\b|"
+    r"(?:\bafcon\b|\bafrica cup of nations\b|\bafrica-cup-of-nations\b|\bafrican cup of nations\b|"
     r"\bcoppa d['’]africa\b|\bcoppa delle nazioni africane\b)",
     re.I,
 )
@@ -408,7 +408,8 @@ NAZIONALI_AFRICANE = re.compile(
 def e_competizione_africana(evento):
     """True se è calcio africano da escludere; la Coppa d'Africa AFCON resta nel palinsesto."""
     competizione = " ".join(str(evento.get(k, "")) for k in ("competizione", "comp_orig"))
-    if RX_COPPA_D_AFRICA.search(competizione):
+    if (RX_COPPA_D_AFRICA.search(competizione)
+            and not re.search(r"\b(?:qualif\w*|preliminar\w*|women|femminile)\b", competizione, re.I)):
         return False
     metadati = " ".join(str(evento.get(k, "")) for k in ("competizione", "comp_orig", "titolo"))
     if RX_COMPETIZIONI_AFRICANE.search(metadati):
