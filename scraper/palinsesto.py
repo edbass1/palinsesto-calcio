@@ -360,8 +360,14 @@ def e_premier_azerbaigian(testo):
     return bool(RX_PREMIER_AZERBAIGIAN.search(testo or ""))
 
 
-# Competizioni africane: esclusione totale dalla sezione CALCIO, qualunque sia la fonte.
-# Comprende coppe CAF/zonali, tornei per nazionali e campionati/coppе dei paesi africani.
+# La Coppa d'Africa (AFCON) resta; tutte le altre competizioni africane sono escluse.
+# Riconosce le denominazioni più comuni usate dalle fonti per la Coppa delle Nazioni Africane.
+RX_COPPA_D_AFRICA = re.compile(
+    r"(?:\\bafcon\\b|\\bafrica cup of nations\\b|\\bafrican cup of nations\\b|"
+    r"\\bcoppa d['’]africa\\b|\\bcoppa delle nazioni africane\\b)",
+    re.I,
+)
+
 RX_COMPETIZIONI_AFRICANE = re.compile(
     r"(?:"
     r"\b(?:caf|afcon|chan|wafcon|cosafa|cecafa|wafu|unaf)\b|"
@@ -400,7 +406,10 @@ NAZIONALI_AFRICANE = re.compile(
 
 
 def e_competizione_africana(evento):
-    """True se la partita appartiene a una competizione africana o a una nazionale africana."""
+    """True se è calcio africano da escludere; la Coppa d'Africa AFCON resta nel palinsesto."""
+    competizione = " ".join(str(evento.get(k, "")) for k in ("competizione", "comp_orig"))
+    if RX_COPPA_D_AFRICA.search(competizione):
+        return False
     metadati = " ".join(str(evento.get(k, "")) for k in ("competizione", "comp_orig", "titolo"))
     if RX_COMPETIZIONI_AFRICANE.search(metadati):
         return True
@@ -876,8 +885,8 @@ def raccogli(canali, inizio, fine, conf_los=None, statistiche=None, teleboy=None
     st["premier_azerbaigian_tolte"] = [
         f'{e.get("casa", "")} - {e.get("ospite", "")} [{e.get("competizione", "")}]' for e in tolte_azer]
     eventi = [e for e in eventi if e not in tolte_azer]
-    # Esclusione permanente di TUTTE le competizioni africane, dopo l'unione di ogni fonte:
-    # CAF e tornei zonali, campionati/coppe nazionali africani e nazionali africane.
+    # Esclusione permanente del calcio africano dopo l'unione di ogni fonte,
+    # mantenendo soltanto la Coppa d'Africa (AFCON).
     tolte_africa = [e for e in eventi if e_competizione_africana(e)]
     st["competizioni_africane_tolte"] = [
         f'{e.get("casa", "")} - {e.get("ospite", "")} [{e.get("competizione", "")}]'
